@@ -1735,7 +1735,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     saveSavedArtists();
     refreshVisibleHearts();
     if (activeScreen === 'saved') renderSavedScreen();
-    toast(savedArtists.has(name) ? 'Artista añadido a tu cartel' : 'Artista eliminado de tu cartel');
+    toast(savedArtists.has(name) ? 'Añadido a tu cartel' : 'Eliminado de tu cartel');
     document.dispatchEvent(new CustomEvent('festivalfy:cartel-updated'));
   }
 

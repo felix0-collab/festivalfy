@@ -670,7 +670,8 @@ async function loadUserSpotifyProfile() {
 
   const compact = {
     displayName: payload.display_name || 'Cuenta de Spotify',
-    product: payload.product || ''
+    product: payload.product || '',
+    image: (payload.images || []).find(image => /^https:\/\//i.test(image?.url || ''))?.url || ''
   };
   localStorage.setItem(USER_SPOTIFY.profile, JSON.stringify(compact));
   return compact;
@@ -692,7 +693,19 @@ function paintUserSpotifyProfile(profile = null) {
   if (intro) intro.textContent=connected ? 'Spotify conectado' : 'Conecta Spotify y personaliza tu experiencia.';
   if (note) note.hidden=connected;
   if (account) { account.hidden=!connected || !profile?.displayName; account.textContent=profile?.displayName || ''; }
-  if (avatar) avatar.textContent=connected && profile?.displayName ? Array.from(profile.displayName.trim())[0]?.toLocaleUpperCase('es') || '♪' : '♪';
+  if (avatar) {
+    const initial=connected && profile?.displayName ? Array.from(profile.displayName.trim())[0]?.toLocaleUpperCase('es') || '♪' : '♪';
+    avatar.textContent=initial;
+    const imageUrl=connected && /^https:\/\//i.test(profile?.image || '') ? profile.image : '';
+    if (imageUrl) {
+      const image=document.createElement('img');
+      image.alt='';
+      image.referrerPolicy='no-referrer';
+      image.addEventListener('error',()=>{ if (image.parentNode===avatar) avatar.textContent=initial; },{once:true});
+      image.src=imageUrl;
+      avatar.replaceChildren(image);
+    }
+  }
   if (!connected) {
     status.textContent='Sin conectar';detail.textContent='Conecta tu cuenta para escuchar música en Festivalfy.';
     detail.hidden=false;button.textContent='Conectar Spotify';return;

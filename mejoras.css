@@ -1,0 +1,52 @@
+/* Festivalfy · mejoras de experiencia (ver mejoras.js). Usa las variables de color del diseño activo. */
+
+/* Latido del corazón */
+@keyframes ff-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.35); }
+  60% { transform: scale(.92); }
+  100% { transform: scale(1); }
+}
+.ff-pulse { animation: ff-pulse .45s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ff-pulse { animation: none; } }
+
+/* Radio del festival compacta, debajo de los días */
+#festivalScreen .festival-radio-card { margin: 22px 0 8px; padding: 14px; }
+#festivalScreen .festival-radio-card .festival-radio-copy > p { display: none; }
+#festivalScreen .festival-radio-card .festival-radio-head { margin-bottom: 10px; }
+
+/* Ficha del artista sin foto: inicial grande */
+.ff-hero-initial { display: none; }
+.artist-detail-hero.ff-no-photo .ff-hero-initial {
+  display: block;
+  position: absolute;
+  left: 22px;
+  top: 64px;
+  z-index: 2;
+  color: rgba(255, 255, 255, .22);
+  font-size: 170px;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+html[data-ff-theme] .artist-detail-hero.ff-no-photo .ff-hero-initial {
+  left: 34px;
+  top: 78px;
+  width: 170px;
+  text-align: center;
+  color: var(--t-on);
+  font-family: var(--t-body);
+  font-stretch: var(--t-stretch);
+  font-size: 150px;
+}
+
+/* Horarios y solapes en Mi cartel */
+.saved-artist-card .ff-slot { display: block; margin-top: 3px; color: var(--muted, #8f8594); font-size: 12px; font-variant-numeric: tabular-nums; }
+.saved-artist-card.ff-clash { box-shadow: inset 3px 0 0 var(--danger, #ff6b6b); padding-left: 10px; }
+.saved-artist-card .ff-clash-note { display: block; margin-top: 4px; color: var(--danger, #ff6b6b); font-size: 12px; font-weight: 800; }
+.ff-clash-banner { margin: 0 0 10px; padding: 9px 12px; border: 1px solid var(--danger, #ff6b6b); border-radius: 10px; color: var(--danger, #ff6b6b); font-size: 13px; font-weight: 700; }
+html[data-ff-theme="constructivista"] .ff-clash-banner { border-radius: 0; }
+
+/* Siglas de país junto al nombre en la lista por días */
+.artist-row-country { margin-left: 2px; color: var(--muted, #8f8594); font-size: 12px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+html[data-ff-theme] .artist-row-country { font-family: var(--t-mono); font-weight: 500; }

@@ -193,6 +193,19 @@ function matchLabel(entry) {
   return {text: 'Búsqueda en Spotify', type: ''};
 }
 
+/* Segunda línea de una fila: solo si aporta algo (el nombre del perfil difiere del del cartel). */
+function profileSubline(name, profile) {
+  const profileName = profile?.name;
+  if (!profileName || profileName.trim().toLocaleLowerCase('es') === String(name).trim().toLocaleLowerCase('es')) return '';
+  return `<small>${escapeHtml(profileName)}</small>`;
+}
+
+/* Siglas del país del artista, p. ej. (GB), si constan en los metadatos publicados. */
+function countryTag(name) {
+  const codes = [...new Set((window.FESTIVALFY_ARTIST_METADATA?.[name]?.countries || []).map(code => String(code).toUpperCase()))].slice(0, 3);
+  return codes.length ? ` <span class="artist-row-country">(${escapeHtml(codes.join('/'))})</span>` : '';
+}
+
 function renderArtists() {
   const artists = getVisibleArtists();
   $('#lineupHeading').textContent = DAY_LABELS[activeDay];
@@ -210,8 +223,9 @@ function renderArtists() {
       <button class="artist-main" type="button" data-artist="${escapeHtml(name)}">
         <span class="artist-avatar">${image}</span>
         <span class="artist-copy">
-          <strong>${escapeHtml(name)}</strong>
-          <span class="match-badge ${label.type}">${escapeHtml(label.text)}</span>
+          <strong>${escapeHtml(name)}${countryTag(name)}</strong>
+          ${profileSubline(name, profile)}
+          ${label.type === 'pending' ? `<span class="match-badge pending">${escapeHtml(label.text)}</span>` : ''}
         </span>
       </button>
     </article>`;
@@ -1975,7 +1989,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
                 <span class="artist-avatar">${artistImage(name)}</span>
                 <span class="artist-copy">
                   <strong>${escapeHtml(name)}</strong>
-                  <small>${profile ? escapeHtml(profile.name) : 'Abrir ficha del artista'}</small>
+                  ${profileSubline(name, profile)}
                 </span>
               </button>
               <a class="spotify-link" href="${escapeHtml(artistSpotifyUrl(name))}" target="_blank" rel="noopener" aria-label="Abrir ${escapeHtml(name)} en Spotify">▶</a>
@@ -6504,7 +6518,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
         <span class="artist-avatar">${saved.artistImage(name)}</span>
         <span class="artist-copy">
           <strong>${escapeHtml(name)}</strong>
-          <small>${profile ? escapeHtml(profile.name) : 'Abrir ficha del artista'}</small>
+          ${profileSubline(name, profile)}
         </span>
       </button>
       <a class="spotify-link" href="${escapeHtml(saved.artistSpotifyUrl(name))}" target="_blank" rel="noopener" aria-label="Abrir ${escapeHtml(name)} en Spotify">▶</a>
@@ -6562,7 +6576,15 @@ resolveAct = async function resolveActSafely(name, force = false) {
     const both = theirs.filter(name => mineSet.has(name));
     const onlyTheirs = theirs.filter(name => !mineSet.has(name));
 
-    content.innerHTML = groupBlock('Coincidís', 'Los artistas que habéis guardado los dos.', both)
+    const sharedByDay = groupByDay(both);
+    const summary = `<div class="compare-summary">
+      <strong>${both.length ? `Coincidís en ${both.length} ${both.length === 1 ? 'artista' : 'artistas'}` : 'Todavía no coincidís en ningún artista'}</strong>
+      <span>${both.length
+        ? sharedByDay.map(([day, list]) => `${escapeHtml(DAY_LABELS[day])}: ${list.length}`).join(' · ')
+        : `Hay ${theirs.length} ${theirs.length === 1 ? 'artista' : 'artistas'} en el cartel de ${escapeHtml(friend.name)}. Guarda alguno con el corazón para ver coincidencias.`}</span>
+    </div>`;
+
+    content.innerHTML = summary + groupBlock('Coincidís', 'Los artistas que habéis guardado los dos.', both)
       + groupBlock(`Solo en el cartel de ${friend.name}`, 'Ideas para descubrir.', onlyTheirs);
 
     content.querySelectorAll('[data-compare-open]').forEach(button => {

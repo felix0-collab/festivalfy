@@ -506,8 +506,8 @@ html[data-ff-theme] .empty-state { color: var(--t-muted); }
    ------------------------------------------------------------------ */
 html[data-ff-theme] .artist-detail-hero { overflow: hidden; background-color: var(--t-surf2); }
 /* Sin foto de Spotify: portada ilustrada con el diseño elegido */
-html[data-ff-theme] .artist-detail-hero:not([style*="url("]) { background-image: none !important; }
-html[data-ff-theme] .artist-detail-hero:not([style*="url("])::before {
+html[data-ff-theme] .artist-detail-hero:is(:not([style*="url("]), .ff-no-photo) { background-image: none !important; }
+html[data-ff-theme] .artist-detail-hero:is(:not([style*="url("]), .ff-no-photo)::before {
   content: '';
   position: absolute;
   top: 60px; left: 34px;
@@ -515,7 +515,7 @@ html[data-ff-theme] .artist-detail-hero:not([style*="url("])::before {
   border-radius: 50%;
   background: var(--t-acc);
 }
-html[data-ff-theme] .artist-detail-hero:not([style*="url("])::after {
+html[data-ff-theme] .artist-detail-hero:is(:not([style*="url("]), .ff-no-photo)::after {
   content: '';
   position: absolute;
   right: 0; bottom: 44px;
@@ -744,7 +744,7 @@ html[data-ff-theme] .profile-editor-button { border-color: var(--t-line2); backg
 /* ------------------------------------------------------------------
    Ajustes propios del diseño constructivista
    ------------------------------------------------------------------ */
-html[data-ff-theme="constructivista"] .artist-detail-hero:not([style*="url("])::after {
+html[data-ff-theme="constructivista"] .artist-detail-hero:is(:not([style*="url("]), .ff-no-photo)::after {
   left: 0; right: auto; width: 220px; height: 110px; border-radius: 220px 220px 0 0;
 }
 html[data-ff-theme="constructivista"] .festival-card::after,

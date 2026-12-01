@@ -211,7 +211,6 @@ function renderArtists() {
         <span class="artist-avatar">${image}</span>
         <span class="artist-copy">
           <strong>${escapeHtml(name)}</strong>
-          <small>${profile ? escapeHtml(profile.name) : 'Escuchar en Spotify'}</small>
           <span class="match-badge ${label.type}">${escapeHtml(label.text)}</span>
         </span>
       </button>

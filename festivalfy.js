@@ -2720,7 +2720,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       <div class="festival-radio-copy">
         <small>Descubre el cartel</small>
         <h2 id="festivalRadioTitle">Radio del festival</h2>
-        <p>Una mezcla aleatoria de música de los artistas de Primavera Sound 2027.</p>
+        <p>Música de los artistas de Primavera Sound 2027 en reproducción aleatoria.</p>
       </div>
     </div>
     <a class="festival-radio-open" href="${PLAYLIST_URL}" target="_blank" rel="noopener">
@@ -2729,7 +2729,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       <span aria-hidden="true">↗</span>
     </a>
     <div class="festival-radio-admin" id="festivalRadioAdmin">
-      <button id="festivalRadioUpdate" type="button">Actualizar mezcla aleatoria</button>
+      <button id="festivalRadioUpdate" type="button">Actualizar selección de canciones</button>
       <div class="festival-radio-progress" id="festivalRadioProgress" hidden aria-live="polite">
         <div class="festival-radio-track"><span id="festivalRadioProgressFill"></span></div>
         <small id="festivalRadioProgressText">Preparando la radio…</small>
@@ -2755,7 +2755,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   function renderSavedState() {
     const state = readSavedState();
     if (!state?.updatedAt || !state?.trackCount) {
-      adminState.textContent = 'La playlist está vinculada. Conecta Spotify y genera la primera mezcla.';
+      adminState.textContent = 'La playlist está vinculada. Conecta Spotify y genera la primera selección.';
       return;
     }
     const date = new Intl.DateTimeFormat('es-ES', {
@@ -2880,7 +2880,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     }
 
     updateButton.disabled = true;
-    updateButton.textContent = 'Creando la mezcla…';
+    updateButton.textContent = 'Preparando las canciones…';
     setAdminState('');
     setProgress(0, TARGET_TRACKS, 'Preparando artistas…');
 
@@ -2917,7 +2917,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       }
 
       const shuffledTracks = shuffle(selected);
-      setProgress(shuffledTracks.length, TARGET_TRACKS, 'Guardando la mezcla en Spotify…');
+      setProgress(shuffledTracks.length, TARGET_TRACKS, 'Guardando las canciones en Spotify…');
       await spotifyWrite(`/playlists/${PLAYLIST_ID}/items`, {
         method: 'PUT',
         body: {uris: shuffledTracks.map(track => track.uri)}
@@ -2946,7 +2946,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       toast(error.message || 'No se pudo actualizar la radio');
     } finally {
       updateButton.disabled = false;
-      updateButton.textContent = 'Actualizar mezcla aleatoria';
+      updateButton.textContent = 'Actualizar selección de canciones';
       window.setTimeout(() => {
         progress.hidden = true;
         progressFill.style.width = '0%';
@@ -3140,14 +3140,14 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
     try {
       const {playlist} = await inspectPlaylistAccess();
-      setRadioState(`Acceso confirmado a “${playlist.name || 'Radio del festival'}”. Preparando la mezcla…`);
+      setRadioState(`Acceso confirmado a “${playlist.name || 'Radio del festival'}”. Preparando las canciones…`);
       allowOriginalUpdate = true;
       originalUpdateButton.disabled = false;
       originalUpdateButton.click();
     } catch (error) {
       const message = error.message || 'No se pudo comprobar el acceso a la playlist.';
       originalUpdateButton.disabled = false;
-      originalUpdateButton.textContent = 'Actualizar mezcla aleatoria';
+      originalUpdateButton.textContent = 'Actualizar selección de canciones';
       setRadioState(message, true);
       toast(message);
     }
@@ -3972,7 +3972,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     ) {
       festivalRadioSessionEnding=true;
       try { await webPlayer?.pause(); } catch {}
-      toast(`Fin de la mezcla · ${festivalRadioSessionLimit} canciones`);
+      toast(`Fin de la sesión · ${festivalRadioSessionLimit} canciones`);
     }
   }
 
@@ -5159,7 +5159,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     }
     .festival-radio-dynamic-actions {
       display:grid;
-      grid-template-columns:minmax(0,1fr) auto;
+      grid-template-columns:1fr;
       gap:9px;
     }
     .festival-radio-play,
@@ -5214,8 +5214,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   dynamic.className='festival-radio-dynamic';
   dynamic.innerHTML=`
     <div class="festival-radio-dynamic-actions">
-      <button class="festival-radio-play" id="festivalRadioPlay" type="button">▶ Escuchar mezcla</button>
-      <button class="festival-radio-remix" id="festivalRadioRemix" type="button">↻ Nueva mezcla</button>
+      <button class="festival-radio-play" id="festivalRadioPlay" type="button">▶ Escuchar Radio</button>
     </div>
     <small class="festival-radio-dynamic-status" id="festivalRadioDynamicStatus" aria-live="polite"></small>
   `;
@@ -5225,7 +5224,6 @@ resolveAct = async function resolveActSafely(name, force = false) {
   fallbackLink.tabIndex=-1;
 
   const playButton=dynamic.querySelector('#festivalRadioPlay');
-  const remixButton=dynamic.querySelector('#festivalRadioRemix');
   const status=dynamic.querySelector('#festivalRadioDynamicStatus');
 
   function setStatus(message,error=false) {
@@ -5233,15 +5231,9 @@ resolveAct = async function resolveActSafely(name, force = false) {
     status.classList.toggle('error',error);
   }
 
-  function setBusy(busy,newMix=false) {
+  function setBusy(busy) {
     playButton.disabled=busy;
-    remixButton.disabled=busy;
-    if (busy) {
-      (newMix ? remixButton : playButton).textContent=newMix ? 'Creando…' : 'Preparando…';
-    } else {
-      playButton.textContent='▶ Escuchar mezcla';
-      remixButton.textContent='↻ Nueva mezcla';
-    }
+    playButton.textContent=busy ? 'Preparando…' : '▶ Escuchar Radio';
   }
 
   function progressLabel(progress) {
@@ -5250,16 +5242,16 @@ resolveAct = async function resolveActSafely(name, force = false) {
     }
     if (progress.phase === 'starting') return 'Primera canción lista · iniciando reproducción…';
     if (progress.phase === 'playing') {
-      return `Sonando ${progress.artist || 'la primera canción'} · creando el resto de la mezcla…`;
+      return `Sonando ${progress.artist || 'la primera canción'} · preparando las siguientes canciones…`;
     }
     if (progress.phase === 'queueing' || progress.phase === 'queued') {
       return `Sonando · ${progress.found} de ${progress.target} canciones preparadas…`;
     }
     if (progress.phase === 'complete') {
-      return `${progress.found} canciones · mezcla completa.`;
+      return `${progress.found} canciones preparadas.`;
     }
     if (progress.phase === 'partial') {
-      return `${progress.found} canciones preparadas · la mezcla continuará con esa cola.`;
+      return `${progress.found} canciones preparadas · la radio continuará con esa cola.`;
     }
     return 'Preparando la radio…';
   }
@@ -5278,7 +5270,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     }
 
     setBusy(true,newMix);
-    setStatus(newMix ? 'Iniciando una nueva mezcla…' : 'Iniciando la Radio del festival…');
+    setStatus('Iniciando la Radio del festival…');
 
     try {
       const result=await player.playFestivalRadio({
@@ -5289,18 +5281,17 @@ resolveAct = async function resolveActSafely(name, force = false) {
       if (result.mode === 'playlist') {
         setStatus(`Sonando · ${result.trackCount} canciones por sesión.`);
       } else if (result.building) {
-        setStatus('Ya está sonando · completando la mezcla en segundo plano…');
+        setStatus('Ya está sonando · preparando las canciones en segundo plano…');
       } else {
         setStatus(`${result.trackCount} canciones · ${result.artistCount || ''} artistas del cartel.`);
       }
-      remixButton.hidden=false;
     } catch (error) {
       console.error('Festivalfy dynamic radio failed',error);
       if (error?.code === 'SPOTIFY_PROFILE_REQUIRED') {
         openProfile();
         toast('Conecta Spotify Premium para escuchar la Radio del festival');
       } else {
-        setStatus(error.message || 'No se pudo crear la mezcla.',true);
+        setStatus(error.message || 'No se pudo iniciar la radio.',true);
         toast(error.message || 'No se pudo crear la Radio del festival');
       }
     } finally {
@@ -5316,16 +5307,16 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
     playButton.disabled=true;
     playButton.textContent='Preparando reproductor…';
-    setStatus('Preparando Spotify para que la mezcla empiece con un solo toque…');
+    setStatus('Preparando Spotify para que la radio empiece con un solo toque…');
 
     player.prepareFestivalRadio().then(() => {
       playButton.disabled=false;
-      playButton.textContent='▶ Escuchar mezcla';
+      playButton.textContent='▶ Escuchar Radio';
       setStatus('20 canciones · hasta 20 artistas verificados del cartel.');
     }).catch(error => {
       console.warn('Festivalfy radio player preparation failed',error);
       playButton.disabled=false;
-      playButton.textContent='▶ Escuchar mezcla';
+      playButton.textContent='▶ Escuchar Radio';
       setStatus('Spotify se preparará al pulsar. Si falla, revisa la conexión desde Perfil.');
     });
   }
@@ -5333,10 +5324,6 @@ resolveAct = async function resolveActSafely(name, force = false) {
   playButton.addEventListener('click',() => {
     window.FestivalfyPlayer?.activateFromUserGesture?.();
     playMix(false);
-  });
-  remixButton.addEventListener('click',() => {
-    window.FestivalfyPlayer?.activateFromUserGesture?.();
-    playMix(true);
   });
 
   prepareRadioPlayer();

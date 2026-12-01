@@ -5857,6 +5857,10 @@ resolveAct = async function resolveActSafely(name, force = false) {
       background:#0b0910;
       box-shadow:0 12px 30px rgba(0,0,0,.34);
     }
+    .poster-page-navigation { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px 0; font-size:12px; }
+    .poster-page-navigation[hidden] { display:none; }
+    .poster-page-navigation button { border:1px solid #55465c; border-radius:20px; background:transparent; color:inherit; padding:8px 12px; cursor:pointer; }
+    .poster-page-navigation button:disabled { opacity:.4; }
     .poster-dialog-note {
       margin:12px 17px 0;
       color:#8f8594;
@@ -6047,7 +6051,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   const posterCta=document.createElement('div');
   posterCta.className='saved-poster-cta';
   posterCta.innerHTML=`
-    <span class="saved-poster-icon" aria-hidden="true">TU PÓSTER</span>
+    <span class="saved-poster-icon" aria-hidden="true">TU LINE-UP</span>
     <span class="saved-poster-copy">
       <strong>Convierte tu cartel en una imagen</strong>
       <span>Una pieza vertical de Festivalfy lista para guardar o compartir.</span>
@@ -6063,13 +6067,14 @@ resolveAct = async function resolveActSafely(name, force = false) {
     <div class="poster-dialog-head">
       <div>
         <small>Mi cartel</small>
-        <h2>Tu póster está listo</h2>
+        <h2>Tu Line-up está listo</h2>
       </div>
       <button class="poster-dialog-close" type="button" aria-label="Cerrar">×</button>
     </div>
     <div class="poster-preview-wrap">
       <img class="poster-preview" alt="Vista previa de mi cartel">
     </div>
+    <div class="poster-page-navigation" hidden><button type="button" class="poster-page-previous">← Anterior</button><span class="poster-page-count" aria-live="polite"></span><button type="button" class="poster-page-next">Siguiente →</button></div>
     <p class="poster-dialog-note">La imagen se genera en tu dispositivo y solo incluye los artistas que has guardado.</p>
     <div class="poster-dialog-actions">
       <button class="poster-share-primary" type="button">Compartir imagen</button>
@@ -6083,17 +6088,12 @@ resolveAct = async function resolveActSafely(name, force = false) {
   const posterSaveButton=posterDialog.querySelector('.poster-save-secondary');
   let currentPosterBlob=null;
   let currentPosterUrl='';
-
-  function posterDayMeta(day) {
-    if (day === 'Por anunciar') return {label:'ARTISTAS ANUNCIADOS',accent:'#67dcb1'};
-    return ({
-      'Mié 2':{label:'MIÉ 02 JUN',accent:'#d7a0f4'},
-      'Jue 3':{label:'JUE 03 JUN',accent:'#8dd6ff'},
-      'Vie 4':{label:'VIE 04 JUN',accent:'#ff9fb4'},
-      'Sáb 5':{label:'SÁB 05 JUN',accent:'#ffd38f'},
-      'Dom 6':{label:'DOM 06 JUN',accent:'#9ee8b5'}
-    })[day] || {label:String(day || '').toUpperCase(),accent:'#d7a0f4'};
-  }
+  let posterPages=[];
+  let posterPageIndex=0;
+  const posterNavigation=posterDialog.querySelector('.poster-page-navigation');
+  const posterPrevious=posterDialog.querySelector('.poster-page-previous');
+  const posterNext=posterDialog.querySelector('.poster-page-next');
+  const posterCount=posterDialog.querySelector('.poster-page-count');
 
   function posterGroups(names) {
     const chosen=new Set(names);
@@ -6102,211 +6102,27 @@ resolveAct = async function resolveActSafely(name, force = false) {
       .filter(([,artists]) => artists.length);
   }
 
-  function wrapPosterText(ctx,text,maxWidth) {
-    const words=String(text || '').split(/\s+/).filter(Boolean);
-    if (!words.length) return [''];
-    const lines=[];
-    let line=words.shift();
-
-    for (const word of words) {
-      const test=`${line} ${word}`;
-      if (ctx.measureText(test).width <= maxWidth) {
-        line=test;
-      } else {
-        lines.push(line);
-        line=word;
-      }
-    }
-    lines.push(line);
-    return lines;
+  function showPosterPage(index) {
+    if (currentPosterUrl) URL.revokeObjectURL(currentPosterUrl);
+    posterPageIndex=index;
+    currentPosterBlob=posterPages[index];
+    currentPosterUrl=URL.createObjectURL(currentPosterBlob);
+    posterPreview.src=currentPosterUrl;
+    posterPreview.alt=`Vista previa de tu Line-up, historia ${index+1} de ${posterPages.length}`;
+    posterNavigation.hidden=posterPages.length<2;
+    posterCount.textContent=`Historia ${index+1} de ${posterPages.length}`;
+    posterPrevious.disabled=index===0;
+    posterNext.disabled=index===posterPages.length-1;
   }
-
-  function posterMetrics(ctx,groups,total,fontSize,columns) {
-    const margin=72;
-    const gap=28;
-    const colWidth=(1080 - margin*2 - gap*(columns-1)) / columns;
-    const lineHeight=Math.round(fontSize*1.22);
-    let y=342;
-
-    ctx.font=`800 ${fontSize}px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif`;
-
-    for (const [,artists] of groups) {
-      y+=54;
-      for (let index=0; index<artists.length; index+=columns) {
-        let rowLines=1;
-        for (let column=0; column<columns; column+=1) {
-          const name=artists[index+column];
-          if (!name) continue;
-          rowLines=Math.max(rowLines,wrapPosterText(ctx,name,colWidth-26).length);
-        }
-        y+=rowLines*lineHeight+17;
-      }
-      y+=24;
-    }
-
-    return {
-      margin,
-      gap,
-      colWidth,
-      lineHeight,
-      height:Math.max(1350,Math.ceil(y+118)),
-      total
-    };
-  }
-
-  function drawPosterBackground(ctx,width,height) {
-    const bg=ctx.createLinearGradient(0,0,width,height);
-    bg.addColorStop(0,'#0b0910');
-    bg.addColorStop(.56,'#15101a');
-    bg.addColorStop(1,'#08070b');
-    ctx.fillStyle=bg;
-    ctx.fillRect(0,0,width,height);
-
-    const glow=ctx.createRadialGradient(width*.87,80,10,width*.87,80,360);
-    glow.addColorStop(0,'rgba(215,160,244,.22)');
-    glow.addColorStop(1,'rgba(215,160,244,0)');
-    ctx.fillStyle=glow;
-    ctx.fillRect(0,0,width,height);
-
-    const glow2=ctx.createRadialGradient(40,height*.8,10,40,height*.8,460);
-    glow2.addColorStop(0,'rgba(95,69,117,.16)');
-    glow2.addColorStop(1,'rgba(95,69,117,0)');
-    ctx.fillStyle=glow2;
-    ctx.fillRect(0,0,width,height);
-
-    ctx.strokeStyle='rgba(255,255,255,.045)';
-    ctx.lineWidth=1;
-    for (let y=160;y<height;y+=160) {
-      ctx.beginPath();
-      ctx.moveTo(0,y);
-      ctx.lineTo(width,y);
-      ctx.stroke();
-    }
-  }
-
-  async function createCartelPoster(names) {
-    const groups=posterGroups(names);
-    if (!groups.length) throw new Error('Guarda algún artista antes de crear la imagen.');
-
-    const total=names.length;
-    const canvas=document.createElement('canvas');
-    canvas.width=1080;
-    canvas.height=1350;
-    let ctx=canvas.getContext('2d');
-    if (!ctx) throw new Error('Este navegador no puede generar la imagen.');
-
-    const columns=total <= 18 ? 2 : 3;
-    let fontSize=total <= 12 ? 34 : total <= 24 ? 29 : total <= 42 ? 25 : 21;
-    let metrics=posterMetrics(ctx,groups,total,fontSize,columns);
-
-    while (metrics.height > 2550 && fontSize > 18) {
-      fontSize-=1;
-      metrics=posterMetrics(ctx,groups,total,fontSize,columns);
-    }
-
-    canvas.height=metrics.height;
-    ctx=canvas.getContext('2d');
-    drawPosterBackground(ctx,canvas.width,canvas.height);
-
-    const family='-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
-    const margin=metrics.margin;
-
-    ctx.fillStyle='#d7a0f4';
-    ctx.font=`900 24px ${family}`;
-    ctx.letterSpacing='3px';
-    ctx.fillText('FESTIVALFY',margin,78);
-    ctx.letterSpacing='0px';
-
-    ctx.fillStyle='#ffffff';
-    ctx.font=`950 76px ${family}`;
-    ctx.fillText(FESTIVAL.posterTitle[0],margin,164);
-    ctx.fillText(FESTIVAL.posterTitle[1],margin,242);
-
-    ctx.fillStyle='#8f8594';
-    ctx.font=`800 24px ${family}`;
-    ctx.fillText(FESTIVAL.posterDates,margin,274);
-
-    const countText=`${total} ${total === 1 ? 'ARTISTA' : 'ARTISTAS'}`;
-    ctx.font=`900 22px ${family}`;
-    const countWidth=ctx.measureText(countText).width+34;
-    ctx.fillStyle='#251a2c';
-    ctx.beginPath();
-    ctx.roundRect(1080-margin-countWidth,243,countWidth,45,22);
-    ctx.fill();
-    ctx.fillStyle='#dfb4f2';
-    ctx.fillText(countText,1080-margin-countWidth+17,273);
-
-    ctx.strokeStyle='rgba(255,255,255,.11)';
-    ctx.beginPath();
-    ctx.moveTo(margin,310);
-    ctx.lineTo(1080-margin,310);
-    ctx.stroke();
-
-    let y=342;
-    const columnsCount=columns;
-    const gap=metrics.gap;
-    const colWidth=metrics.colWidth;
-    const lineHeight=metrics.lineHeight;
-
-    for (const [day,artists] of groups) {
-      const meta=posterDayMeta(day);
-      ctx.fillStyle=meta.accent;
-      ctx.font=`900 24px ${family}`;
-      ctx.fillText(meta.label,margin,y+25);
-
-      y+=54;
-      ctx.font=`800 ${fontSize}px ${family}`;
-
-      for (let index=0; index<artists.length; index+=columnsCount) {
-        const cells=[];
-        let rowLines=1;
-
-        for (let column=0;column<columnsCount;column+=1) {
-          const name=artists[index+column];
-          const lines=name ? wrapPosterText(ctx,name,colWidth-26) : [];
-          cells.push(lines);
-          rowLines=Math.max(rowLines,lines.length || 1);
-        }
-
-        for (let column=0;column<columnsCount;column+=1) {
-          const name=artists[index+column];
-          if (!name) continue;
-          const x=margin+column*(colWidth+gap);
-          const lines=cells[column];
-
-          ctx.fillStyle=meta.accent;
-          ctx.beginPath();
-          ctx.arc(x+5,y+fontSize*.45,4,0,Math.PI*2);
-          ctx.fill();
-
-          ctx.fillStyle='#f5f1f6';
-          lines.forEach((line,lineIndex) => {
-            ctx.fillText(line,x+18,y+fontSize+lineIndex*lineHeight);
-          });
-        }
-
-        y+=rowLines*lineHeight+17;
-      }
-
-      y+=24;
-      ctx.strokeStyle='rgba(255,255,255,.055)';
-      ctx.beginPath();
-      ctx.moveTo(margin,y-4);
-      ctx.lineTo(1080-margin,y-4);
-      ctx.stroke();
-    }
-
-    const blob=await new Promise((resolve,reject) => {
-      canvas.toBlob(value => value ? resolve(value) : reject(new Error('No se pudo crear el PNG.')),'image/png');
-    });
-
-    return blob;
-  }
+  posterPrevious.addEventListener('click',()=>showPosterPage(posterPageIndex-1));
+  posterNext.addEventListener('click',()=>showPosterPage(posterPageIndex+1));
 
   function clearPosterPreview() {
     if (currentPosterUrl) URL.revokeObjectURL(currentPosterUrl);
     currentPosterUrl='';
     currentPosterBlob=null;
+    posterPages=[];
+    posterPageIndex=0;
     posterPreview.removeAttribute('src');
   }
 
@@ -6322,16 +6138,15 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
     try {
       clearPosterPreview();
-      currentPosterBlob=await createCartelPoster(names);
-      currentPosterUrl=URL.createObjectURL(currentPosterBlob);
-      posterPreview.src=currentPosterUrl;
+      posterPages=await window.FestivalfyLineupPoster.create(posterGroups(names),FESTIVAL,document.documentElement.getAttribute('data-ff-theme') || 'original');
+      showPosterPage(0);
       posterDialog.showModal();
     } catch (error) {
       console.error('Festivalfy poster generation failed',error);
       toast(error.message || 'No se pudo crear la imagen');
     } finally {
       posterButton.disabled=false;
-      posterButton.textContent='Crear imagen';
+      posterButton.textContent='Crear ↗';
     }
   }
 
@@ -6339,7 +6154,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     if (!currentPosterBlob || !currentPosterUrl) return;
     const link=document.createElement('a');
     link.href=currentPosterUrl;
-    link.download=`festivalfy-mi-cartel-${ACTIVE_FESTIVAL_ID}.png`;
+    link.download=`festivalfy-mi-lineup-${ACTIVE_FESTIVAL_ID}${posterPages.length>1?`-${posterPageIndex+1}`:''}.png`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -6362,7 +6177,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
     const file=new File(
       [currentPosterBlob],
-      `festivalfy-mi-cartel-${ACTIVE_FESTIVAL_ID}.png`,
+      `festivalfy-mi-lineup-${ACTIVE_FESTIVAL_ID}${posterPages.length>1?`-${posterPageIndex+1}`:''}.png`,
       {type:'image/png'}
     );
 
@@ -6861,7 +6676,7 @@ function installFestivalPublicationPanel() {
     window.FestivalfySaved.openScreen();
     const create=document.querySelector('.saved-poster-button');
     if (create) create.click();
-    else toast('No se pudo abrir la creación del póster.');
+    else toast('No se pudo abrir la creación de tu Line-up.');
   });
   function clearList(key,label) {
     if(!readList(key).length)return;

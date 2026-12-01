@@ -14,7 +14,7 @@ function makeContext(id,values=new Map()) {
     return elements.get(selector);
   };
   const context=vm.createContext({
-    window:{FestivalfyCatalog:catalog,location:{href:`https://example.test/festivalfy/?festival=${id}`}},
+    window:{FestivalfyCatalog:catalog,FestivalfyAccess:{isAdmin:true},location:{href:`https://example.test/festivalfy/?festival=${id}`}},
     location:{search:`?festival=${id}`},
     document:{getElementById:id=>element(`#${id}`),querySelector:element,querySelectorAll:()=>[]},
     localStorage:{getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)},
@@ -27,7 +27,7 @@ function makeContext(id,values=new Map()) {
 test('festival selection accepts only known editions and preserves legacy storage keys',()=>{
   assert.equal(catalog.selectedId(''),'primavera-2027');
   assert.equal(catalog.selectedId('?festival=unknown'),'primavera-2027');
-  for (const {id} of catalog.entries)assert.equal(catalog.selectedId(`?festival=${id}`),id);
+  for (const {id} of catalog.entries)assert.equal(catalog.selectedId(`?festival=${id}`,true),id);
   assert.equal(catalog.scopedKey('saved','primavera-2027'),'saved');
   assert.notEqual(catalog.scopedKey('saved','sonar-2027'),catalog.scopedKey('saved','bbk-live-2027'));
 });
@@ -128,3 +128,4 @@ test('Spotify callback preserves festival for both user and administrator author
     assert.equal(data.has('festivalfy_auth_festival'),false);
   }
 });
+

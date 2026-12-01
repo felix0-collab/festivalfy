@@ -449,3 +449,22 @@ button { -webkit-tap-highlight-color: transparent; }
   background:radial-gradient(circle at 78% 18%,rgba(255,191,97,.3),transparent 32%),linear-gradient(145deg,#704327,#302718 55%,#11110c);
 }
 #festivalList .festival-card:focus-visible { outline:2px solid #d7a0f4; outline-offset:4px; }
+
+
+/* Resolve access before revealing any festival-specific content. */
+html.festivalfy-access-loading #app { visibility:hidden; }
+.festival-draft-badge {
+  display:inline-block; width:fit-content; margin:8px 0; padding:5px 9px;
+  border:1px solid rgba(255,195,112,.36); border-radius:999px;
+  color:#ffd297; background:rgba(70,43,12,.8); font-size:11px; font-weight:800;
+}
+.festival-publication-panel {
+  margin:16px 0; padding:16px; border:1px solid #5b442d;
+  border-radius:16px; background:#201a15;
+}
+.festival-publication-panel h2 { margin:5px 0 10px; font-size:18px; }
+.festival-publication-panel p { color:#c6bbac; font-size:13px; line-height:1.5; }
+.publication-review { display:flex; align-items:flex-start; gap:9px; margin:16px 0; font-size:14px; }
+.publication-review input { width:20px; height:20px; flex-shrink:0; accent-color:#bd55ff; }
+.festival-publication-panel .publication-help { font-size:12px; }
+html.festivalfy-public .festival-publication-panel { display:none !important; }

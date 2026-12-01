@@ -6,7 +6,7 @@
 const CLIENT_ID = '0caa7697944d41fbb6416abac0bf45f8';
 const REDIRECT_URI = 'https://felix0-collab.github.io/festivalfy/callback';
 const FESTIVAL_CATALOG = window.FestivalfyCatalog;
-const ACTIVE_FESTIVAL_ID = FESTIVAL_CATALOG.selectedId(location.search);
+const ACTIVE_FESTIVAL_ID = FESTIVAL_CATALOG.selectedId(location.search,window.FestivalfyAccess?.isAdmin===true);
 const FESTIVAL_CONFIG = FESTIVAL_CATALOG.entries.find(item => item.id === ACTIVE_FESTIVAL_ID);
 function festivalScopedKey(key) { return FESTIVAL_CATALOG.scopedKey(key, ACTIVE_FESTIVAL_ID); }
 
@@ -3181,8 +3181,8 @@ resolveAct = async function resolveActSafely(name, force = false) {
 // Only the SHA-256 digest is published; the private access token is not.
 // This keeps management controls out of the normal shared experience.
 (async () => {
-  const ADMIN_STORAGE_KEY = 'festivalfy_admin_access_v1';
-  const ADMIN_TOKEN_HASH = '21c0a8eab35a2611d93743dd24cfe5a793aff11c8563175da098b7db5df1cb2a';
+  const ADMIN_STORAGE_KEY = window.FestivalfyAccess.storageKey;
+  const ADMIN_TOKEN_HASH = window.FestivalfyAccess.digest;
 
   async function sha256(value) {
     const bytes = new TextEncoder().encode(String(value || ''));
@@ -3202,7 +3202,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
   const params = new URLSearchParams(window.location.search);
   const suppliedToken = params.get('admin');
-  let accessMessage = '';
+  let accessMessage = window.FestivalfyAccess.message || '';
 
   if (suppliedToken === 'logout') {
     localStorage.removeItem(ADMIN_STORAGE_KEY);
@@ -6701,12 +6701,14 @@ function renderHomeFestivals() {
   if (!list) return;
   const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
   const query=normalize($('#festivalSearch').value.trim());
-  const visible=FESTIVAL_CATALOG.entries.filter(festival=>normalize(`${festival.name} ${festival.city}`).includes(query));
+  const visible=FESTIVAL_CATALOG.visibleEntries(window.FestivalfyAccess?.isAdmin===true)
+    .filter(festival=>normalize(`${festival.name} ${festival.city}`).includes(query));
   list.innerHTML=visible.length ? visible.map(festival=>`
     <a class="festival-card festival-theme-${festival.theme}" href="?festival=${festival.id}" data-festival="${festival.id}" aria-label="Abrir ${escapeHtml(festival.name)}">
       <span class="festival-card-glow"></span>
       <span class="festival-card-content">
         <span class="eyebrow">${escapeHtml(festival.city.toUpperCase())} · ${festival.year}</span>
+        ${festival.published ? '' : '<span class="festival-draft-badge">Borrador · solo administración</span>'}
         <span class="festival-title">${festival.title.map(escapeHtml).join('<br>')}</span>
         <span class="festival-meta">⌖ ${escapeHtml(festival.venue)}<br>▣ ${escapeHtml(festival.dates)}</span>
         <span class="festival-link">Descubrir el cartel →</span>
@@ -6735,11 +6737,69 @@ function renderHomeFestivals() {
     : 'Descubre los artistas confirmados. El reparto por días, los horarios y los escenarios se añadirán cuando el festival los publique.';
   $('#lineupScreen .lineup-header small').textContent=FESTIVAL.shortName;
   $('#festivalScreen').classList.add(`festival-theme-${FESTIVAL.theme}`);
+  if (window.FestivalfyAccess.isAdmin && !FESTIVAL.published) installFestivalPublicationPanel();
   if (!FESTIVAL.daysAnnounced) {
     activeDay='Todos';
     $('[data-tab="days"]').textContent='Anunciados';
     $('#artistSearch').placeholder='Buscar artista en el cartel';
   }
   const params=new URLSearchParams(location.search);
+  if (params.get('festival_unavailable')==='1') {
+    params.delete('festival_unavailable');
+    history.replaceState({},'',`${location.pathname}${params.toString() ? `?${params}` : ''}`);
+    toast('Este festival todavía no está publicado.');
+  }
   if (params.has('festival') && !params.has('cartel') && activeScreen==='home') openFestival();
 })();
+
+
+function buildFestivalPublicationRequest(reviewed) {
+  if (!window.FestivalfyAccess?.isAdmin || reviewed!==true || FESTIVAL.published) {
+    throw new Error('Revisa el cartel desde administración antes de preparar su publicación.');
+  }
+  const artists={};
+  for (const name of allArtists()) {
+    const entry=cache[name];
+    if (entry?.status!=='verified' || !entry.profiles?.length) continue;
+    artists[name]={status:'verified',profiles:entry.profiles.map(profile=>({
+      id:profile.id,name:profile.name,url:profile.url || '',image:profile.image || ''
+    }))};
+  }
+  return {
+    type:'festivalfy-publication-request',version:1,action:'publish',
+    festivalId:ACTIVE_FESTIVAL_ID,festivalName:FESTIVAL.name,
+    reviewed:true,requestedAt:new Date().toISOString(),
+    announcedArtists:allArtists(),artists
+  };
+}
+
+function installFestivalPublicationPanel() {
+  const panel=document.createElement('section');
+  panel.id='festivalPublicationPanel';
+  panel.className='festival-publication-panel';
+  panel.setAttribute('aria-labelledby','festivalPublicationTitle');
+  panel.innerHTML=`
+    <span class="festival-draft-badge">Borrador · solo administración</span>
+    <h2 id="festivalPublicationTitle">Revisar antes de publicar</h2>
+    <p>Este festival está oculto para los usuarios.</p>
+    <label class="publication-review"><input id="festivalReviewed" type="checkbox">Confirmo que he revisado el cartel</label>
+    <button class="secondary-button" id="requestFestivalPublication" type="button" disabled>Preparar publicación</button>
+    <p class="publication-help">Descarga la solicitud y envíamela en el chat para publicar la revisión para todos. Descargarla no hace visible el festival.</p>
+    <p id="festivalPublicationStatus" role="status" aria-live="polite"></p>`;
+  $('#festivalScreen .tabs').before(panel);
+  const reviewed=panel.querySelector('#festivalReviewed');
+  const button=panel.querySelector('#requestFestivalPublication');
+  reviewed.addEventListener('change',()=>{button.disabled=!reviewed.checked;});
+  button.addEventListener('click',()=>{
+    const request=buildFestivalPublicationRequest(reviewed.checked);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=`festivalfy-publicar-${ACTIVE_FESTIVAL_ID}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    panel.querySelector('#festivalPublicationStatus').textContent='Solicitud descargada. El festival continúa oculto hasta que publiquemos la revisión.';
+  });
+}

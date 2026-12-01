@@ -71,28 +71,49 @@
     const bottom=ticket?790:theme==='constructivista'?886:870;
     const columns=total<=6?1:2, colGap=22, colWidth=(end-x-colGap*(columns-1))/columns;
     const headerHeight=25;
-    const rows=groups.reduce((n,g)=>n+Math.ceil(g[1].length/columns),0);
     const preferredFont=total<=6?28:total<=14?23:total<=24?20:17;
-    const font=Math.min(preferredFont,(bottom-top-groups.length*headerHeight)/(rows*1.35));
+    function limaRows(names,size) {
+      ctx.font=`900 ${size}px ${body}`;
+      const rows=[[]]; let used=0;
+      names.forEach((name,i)=>{
+        const value=String(name).toUpperCase(), width=Math.min(end-x,ctx.measureText(value+(i<names.length-1?' /':'')).width+5);
+        if(used && used+width>end-x) {rows.push([]);used=0;}
+        rows[rows.length-1].push({value,width,separator:i<names.length-1});used+=width;
+      });
+      return rows;
+    }
+    let font=preferredFont;
+    const rowCount=()=>groups.reduce((n,g)=>n+(compact?limaRows(g[1],font).length:Math.ceil(g[1].length/columns)),0);
+    while(font>11 && groups.length*headerHeight+rowCount()*font*1.35>bottom-top) font-=.5;
     const rowHeight=font*1.35;
-    const weights=groups.map(([,names])=>headerHeight+Math.ceil(names.length/columns)*rowHeight);
+    const weights=groups.map(([,names])=>headerHeight+(compact?limaRows(names,font).length:Math.ceil(names.length/columns))*rowHeight);
     const spare=Math.max(0,bottom-top-weights.reduce((a,b)=>a+b,0));
     let y=top;
     const accents=['#8dd6ff','#ff8fc9','#ffd165','#9ee8b5','#d7a0f4'];
     groups.forEach(([day,names],groupIndex)=>{
       const accent=theme==='original'?accents[groupIndex%accents.length]:t.accent;
-      if(theme==='lima') rounded(ctx,x,y-13,Math.min(170,ctx.measureText(label(day,festival)).width+34),21,11,t.accent);
-      text(ctx,label(day,festival),x+(theme==='lima'?9:0),y+2,11,theme==='lima'?t.bg:accent,700,mono,end-x);
+      if(compact) rounded(ctx,x,y-13,Math.min(170,ctx.measureText(label(day,festival)).width+34),21,11,t.accent);
+      text(ctx,label(day,festival),x+(compact?9:0),y+2,11,compact?t.bg:accent,700,mono,end-x);
       if(theme==='original'||theme==='ciruela'||theme==='constructivista'||theme==='azafran') line(ctx,x+110,y-2,end,y-2,theme==='constructivista'?'#777064':'rgba(170,170,170,.28)');
       y+=headerHeight;
-      names.forEach((name,i)=>{
+      if(compact) {
+        let artistIndex=0;
+        limaRows(names,font).forEach((row,rowIndex)=>{
+          let cx=x;
+          row.forEach(({value,width,separator})=>{
+            const color=[t.ink,t.accent,t.ink,'#ff7a59'][artistIndex++%4];
+            text(ctx,value+(separator?' /':''),cx,y+rowIndex*rowHeight,font,color,900,body,width);
+            cx+=width;
+          });
+        });
+      } else names.forEach((name,i)=>{
         const col=i%columns,row=Math.floor(i/columns), cx=x+col*(colWidth+colGap), cy=y+row*rowHeight;
         let display=String(name);
-        if(theme==='lima'||theme==='constructivista') display=display.toUpperCase();
+        if(theme==='constructivista') display=display.toUpperCase();
         if(theme==='original') {text(ctx,'•',cx,cy,font,accent,800,body);text(ctx,display,cx+12,cy,font,t.ink,800,body,colWidth-12);}
-        else text(ctx,display,cx,cy,font,theme==='lima'?[t.ink,t.accent,t.ink,'#ff7a59'][i%4]:t.ink,900,body,colWidth);
+        else text(ctx,display,cx,cy,font,t.ink,900,body,colWidth);
       });
-      y+=Math.ceil(names.length/columns)*rowHeight + spare*(weights[groupIndex]/weights.reduce((a,b)=>a+b,0));
+      y+=weights[groupIndex]-headerHeight + spare*(weights[groupIndex]/weights.reduce((a,b)=>a+b,0));
     });
     const footerY=ticket?849:theme==='constructivista'?943:923;
     if(ticket){for(let i=0;i<100;i+=3){ctx.fillStyle=t.ink;ctx.fillRect(x+i*2,810,(i%3)+1,40)}}

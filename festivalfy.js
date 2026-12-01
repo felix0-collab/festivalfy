@@ -3182,8 +3182,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 // This keeps management controls out of the normal shared experience.
 (async () => {
   const ADMIN_STORAGE_KEY = 'festivalfy_admin_access_v1';
-  const ADMIN_TOKEN_HASH = 'c2d41065d9f19d2413f321b04f068569c91331ae2a5c03ec09ec6bbf11475e83';
-  const ADMIN_TOKEN_HASHES = new Set([ADMIN_TOKEN_HASH, '21c0a8eab35a2611d93743dd24cfe5a793aff11c8563175da098b7db5df1cb2a']);
+  const ADMIN_TOKEN_HASH = '21c0a8eab35a2611d93743dd24cfe5a793aff11c8563175da098b7db5df1cb2a';
 
   async function sha256(value) {
     const bytes = new TextEncoder().encode(String(value || ''));
@@ -3211,10 +3210,11 @@ resolveAct = async function resolveActSafely(name, force = false) {
     cleanAdminParameter();
   } else if (suppliedToken) {
     try {
-      if (ADMIN_TOKEN_HASHES.has(await sha256(suppliedToken))) {
+      if (await sha256(suppliedToken) === ADMIN_TOKEN_HASH) {
         localStorage.setItem(ADMIN_STORAGE_KEY, ADMIN_TOKEN_HASH);
         accessMessage = 'Modo administrador activado';
       } else {
+        localStorage.removeItem(ADMIN_STORAGE_KEY);
         accessMessage = 'Enlace de administrador no válido';
       }
     } catch (error) {
@@ -3225,6 +3225,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   }
 
   const isAdmin = localStorage.getItem(ADMIN_STORAGE_KEY) === ADMIN_TOKEN_HASH;
+  if (!isAdmin) localStorage.removeItem(ADMIN_STORAGE_KEY);
   document.documentElement.classList.toggle('festivalfy-admin', isAdmin);
   document.documentElement.classList.toggle('festivalfy-public', !isAdmin);
 

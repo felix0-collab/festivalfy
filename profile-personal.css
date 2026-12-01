@@ -1,0 +1,17 @@
+.profile-content {padding-bottom:32px;}
+.profile-service-status {display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.profile-service-status .status-dot {margin:0;}
+.profile-spotify-account {color:var(--text);font-weight:700;}
+.profile-spotify-account:not([hidden])::before {content:'·';margin-right:7px;color:var(--muted);}
+.profile-avatar {font-weight:900;}
+#profileSpotifyConnect.profile-disconnect {background:transparent;color:var(--text);border:1px solid var(--line);}
+.profile-section {margin-top:22px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel);}
+.profile-section h2 {margin:0 0 10px;font-size:17px;}
+.profile-section .design-picker-button {margin:0;}
+.profile-summary {color:var(--muted);font-size:13px;line-height:1.5;}
+.profile-actions {display:flex;gap:8px;flex-wrap:wrap;}
+.profile-actions button {min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font-weight:700;cursor:pointer;}
+.profile-actions button:disabled {opacity:.45;cursor:default;}
+html[data-ff-theme] .profile-section {background:var(--t-surf);border-color:var(--t-line);border-radius:var(--t-r2);}
+html[data-ff-theme] .profile-actions button,html[data-ff-theme] #profileSpotifyConnect.profile-disconnect {background:transparent;color:var(--t-ink);border-color:var(--t-line2);border-radius:var(--t-r2);}
+html[data-ff-theme] .profile-summary {color:var(--t-muted);}

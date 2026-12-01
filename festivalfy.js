@@ -682,33 +682,30 @@ function paintUserSpotifyProfile(profile = null) {
   const status = $('#profileSpotifyStatus');
   const detail = $('#profileSpotifyDetail');
   const button = $('#profileSpotifyConnect');
+  const note = $('#profileSpotifyNote');
+  const intro = $('#profileIntroText');
+  const account = $('#profileSpotifyAccount');
+  const avatar = document.querySelector('.profile-avatar');
   if (!dot || !status || !detail || !button) return;
-
-  dot.classList.toggle('connected', connected);
-
+  dot.classList.toggle('connected',connected);
+  button.classList.toggle('profile-disconnect',connected && userSpotifyHasPlaybackScopes());
+  if (intro) intro.textContent=connected ? 'Spotify conectado' : 'Conecta Spotify y personaliza tu experiencia.';
+  if (note) note.hidden=connected;
+  if (account) { account.hidden=!connected || !profile?.displayName; account.textContent=profile?.displayName || ''; }
+  if (avatar) avatar.textContent=connected && profile?.displayName ? Array.from(profile.displayName.trim())[0]?.toLocaleUpperCase('es') || '♪' : '♪';
   if (!connected) {
-    status.textContent = 'Spotify sin conectar';
-    detail.textContent = 'Conecta tu cuenta para vincular Spotify a tu perfil de Festivalfy.';
-    button.textContent = 'Conectar Spotify';
-    return;
+    status.textContent='Sin conectar';detail.textContent='Conecta tu cuenta para escuchar música en Festivalfy.';
+    detail.hidden=false;button.textContent='Conectar Spotify';return;
   }
-
-  const hasPlaybackScopes = userSpotifyHasPlaybackScopes();
-  status.textContent = profile?.displayName || 'Spotify conectado';
-
-  if (!hasPlaybackScopes) {
-    detail.textContent = 'Tu cuenta está conectada, pero falta el permiso para iniciar canciones completas dentro de Festivalfy.';
-    button.textContent = 'Activar reproducción completa';
-    return;
+  status.textContent='Conectado';
+  if (!userSpotifyHasPlaybackScopes()) {
+    detail.textContent='Activa los permisos para escuchar canciones completas.';detail.hidden=false;
+    button.textContent='Activar reproducción completa';return;
   }
-
-  button.textContent = 'Desconectar Spotify';
-  const premium = String(profile?.product || '').toLowerCase() === 'premium';
-  detail.textContent = premium
-    ? 'Spotify Premium conectado · reproducción completa activada dentro de Festivalfy.'
-    : profile?.product
-      ? `Cuenta ${profile.product} conectada · la reproducción completa dentro de Festivalfy requiere Premium.`
-      : 'Cuenta conectada · Festivalfy comprobará Premium al iniciar la reproducción completa.';
+  button.textContent='Desconectar Spotify';
+  const product=String(profile?.product || '').toLowerCase();
+  detail.hidden=product==='premium';
+  detail.textContent=product==='premium' ? '' : product ? 'Para escuchar canciones completas necesitas Spotify Premium.' : 'La reproducción completa requiere Spotify Premium.';
 }
 
 async function renderUserSpotifyProfile() {
@@ -722,7 +719,7 @@ async function renderUserSpotifyProfile() {
   } catch (error) {
     console.warn('No se pudo actualizar el perfil de Spotify del usuario.', error);
     const detail = $('#profileSpotifyDetail');
-    if (detail) detail.textContent = 'Spotify está conectado, pero no se pudo actualizar la información de la cuenta.';
+    if (detail && !cached) { detail.hidden=false; detail.textContent = 'No se pudo actualizar la información de la cuenta.'; }
   }
 }
 
@@ -6822,3 +6819,50 @@ function installFestivalPublicationPanel() {
     panel.querySelector('#festivalPublicationStatus').textContent='Solicitud descargada. El festival continúa oculto hasta que publiquemos la revisión.';
   });
 }
+
+/* Personal settings for the currently selected festival. */
+(() => {
+  const artistKey=festivalScopedKey('festivalfy_saved_artists_v1');
+  const friendsKey=festivalScopedKey('festivalfy_friend_cartels_v1');
+  const summary=$('#profileCartelSummary'),scope=$('#profileDataScope');
+  function readList(key) {
+    try {const value=JSON.parse(localStorage.getItem(key) || '[]');return Array.isArray(value)?value:[];}
+    catch {return [];}
+  }
+  function updateSummary() {
+    const artists=window.FestivalfySaved?.list()?.length ?? readList(artistKey).length;
+    const friends=readList(friendsKey).length;
+    summary.textContent=`${artists} ${artists===1?'artista guardado':'artistas guardados'} · ${friends} ${friends===1?'cartel de amigo':'carteles de amigos'}`;
+    scope.textContent=`Estos datos corresponden a ${FESTIVAL.shortName} y solo se guardan en este dispositivo.`;
+    $('#profileCreatePoster').disabled=artists===0;
+    $('#profileClearCartel').disabled=artists===0;
+    $('#profileClearFriends').disabled=friends===0;
+  }
+  const oldOpenProfile=openProfile;
+  openProfile=function(){oldOpenProfile();updateSummary();};
+  $('#navProfile').addEventListener('click',updateSummary);
+  $('#profileButton').addEventListener('click',updateSummary);
+  $('#profileOpenCartel').addEventListener('click',()=>window.FestivalfySaved.openScreen());
+  $('#profileCreatePoster').addEventListener('click',()=>{
+    if (!window.FestivalfySaved.list().length) return;
+    window.FestivalfySaved.openScreen();
+    const create=document.querySelector('.saved-poster-button');
+    if (create) create.click();
+    else toast('No se pudo abrir la creación del póster.');
+  });
+  function clearList(key,label) {
+    if(!readList(key).length)return;
+    if(!window.confirm(`¿Borrar ${label} de ${FESTIVAL.shortName} en este dispositivo? Esta acción no se puede deshacer.`))return;
+    try {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent('storage',{key,storageArea:localStorage,newValue:null}));
+      updateSummary();
+      toast('Datos eliminados de este dispositivo');
+    } catch {toast('No se pudieron eliminar los datos. Inténtalo de nuevo.');}
+  }
+  $('#profileClearCartel').addEventListener('click',()=>clearList(artistKey,'tu cartel'));
+  $('#profileClearFriends').addEventListener('click',()=>clearList(friendsKey,'los carteles de amigos'));
+  document.addEventListener('festivalfy:cartel-updated',updateSummary);
+  window.addEventListener('storage',event=>{if([artistKey,friendsKey].includes(event.key))updateSummary();});
+  updateSummary();
+})();

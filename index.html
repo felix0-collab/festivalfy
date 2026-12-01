@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09080d">
   <meta name="description" content="Descubre los artistas de tus festivales y escúchalos en Spotify.">
-  <meta name="festivalfy-build" content="20261201-import-ux">
+  <meta name="festivalfy-build" content="20261201-profile-personal">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -13,9 +13,10 @@
   <link rel="preconnect" href="https://i.scdn.co">
   <script>try{var t=localStorage.getItem('festivalfy_design_v1');if(t&&t!=='original')document.documentElement.setAttribute('data-ff-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261201-import-ux">
-  <link rel="stylesheet" href="./mejoras.css?v=20261201-import-ux">
-  <link rel="stylesheet" href="./themes.css?v=20261201-import-ux">
+  <link rel="stylesheet" href="./styles.css?v=20261201-profile-personal">
+  <link rel="stylesheet" href="./mejoras.css?v=20261201-profile-personal">
+  <link rel="stylesheet" href="./profile-personal.css?v=20261201-profile-personal">
+  <link rel="stylesheet" href="./themes.css?v=20261201-profile-personal">
 </head>
 <body>
   <main class="app-shell" id="app">
@@ -30,12 +31,6 @@
           <span>⌕</span>
           <input id="festivalSearch" type="search" placeholder="Buscar festivales" autocomplete="off">
         </label>
-
-        <button class="design-picker-button" id="designPickerButton" type="button" aria-haspopup="dialog">
-          <span class="design-picker-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="design-picker-copy"><strong>Elegir diseño</strong><small id="designPickerCurrent">Original</small></span>
-          <span class="design-picker-arrow" aria-hidden="true">›</span>
-        </button>
 
         <h1 class="section-heading">Próximamente</h1>
 
@@ -153,7 +148,7 @@
           <span class="profile-avatar" aria-hidden="true">◉</span>
           <div>
             <strong>Tu perfil</strong>
-            <small>Conecta tus servicios de música y personaliza tu experiencia.</small>
+            <small id="profileIntroText">Conecta Spotify y personaliza tu experiencia.</small>
           </div>
         </div>
 
@@ -164,13 +159,33 @@
               <h2 id="profileSpotifyTitle">Spotify</h2>
               <div class="profile-service-status">
                 <span class="status-dot" id="profileSpotifyDot"></span>
-                <span id="profileSpotifyStatus">Spotify sin conectar</span>
+                <span id="profileSpotifyStatus">Sin conectar</span><span id="profileSpotifyAccount" class="profile-spotify-account" hidden></span>
               </div>
             </div>
           </div>
           <p id="profileSpotifyDetail">Conecta tu cuenta para vincular Spotify a tu perfil de Festivalfy.</p>
           <button class="spotify-primary" id="profileSpotifyConnect" type="button">Conectar Spotify</button>
-          <p class="profile-service-note">La conexión del perfil es independiente de las herramientas de administrador. Spotify Premium será necesario para escuchar canciones completas dentro de Festivalfy.</p>
+          <p class="profile-service-note" id="profileSpotifyNote">Necesitas Spotify Premium para escuchar canciones completas dentro de Festivalfy.</p>
+        </section>
+
+        <section class="profile-section" aria-labelledby="profileDesignTitle">
+          <h2 id="profileDesignTitle">Apariencia</h2>
+        <button class="design-picker-button" id="designPickerButton" type="button" aria-haspopup="dialog">
+          <span class="design-picker-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="design-picker-copy"><strong>Elegir diseño</strong><small id="designPickerCurrent">Original</small></span>
+          <span class="design-picker-arrow" aria-hidden="true">›</span>
+        </button>
+
+        </section>
+        <section class="profile-section" aria-labelledby="profileCartelTitle">
+          <h2 id="profileCartelTitle">Mi cartel</h2>
+          <p id="profileCartelSummary" class="profile-summary"></p>
+          <div class="profile-actions"><button id="profileOpenCartel" type="button">Ver mi cartel</button><button id="profileCreatePoster" type="button">Crear póster</button></div>
+        </section>
+        <section class="profile-section" aria-labelledby="profileDataTitle">
+          <h2 id="profileDataTitle">Datos de este dispositivo</h2>
+          <p id="profileDataScope" class="profile-summary"></p>
+          <div class="profile-actions"><button id="profileClearCartel" type="button">Borrar mi cartel</button><button id="profileClearFriends" type="button">Borrar carteles de amigos</button></div>
         </section>
       </div>
     </section>
@@ -204,10 +219,10 @@
   <script src="./published-spotify-data-3.js?v=20261104-1000" defer></script>
   <script src="./published-spotify-data-4.js?v=20261104-1000" defer></script>
   <script src="./artist-metadata-static.js?v=20261104-1000" defer></script>
-  <script src="./festival-catalog.js?v=20261201-import-ux" defer></script>
-  <script src="./festival-start.js?v=20261201-import-ux" defer></script>
-  <script src="./design-picker.js?v=20261201-import-ux" defer></script>
-  <script src="./mejoras.js?v=20261201-import-ux" defer></script>
+  <script src="./festival-catalog.js?v=20261201-profile-personal" defer></script>
+  <script src="./festival-start.js?v=20261201-profile-personal" defer></script>
+  <script src="./design-picker.js?v=20261201-profile-personal" defer></script>
+  <script src="./mejoras.js?v=20261201-profile-personal" defer></script>
 </body>
 </html>
 

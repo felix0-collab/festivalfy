@@ -206,7 +206,6 @@ function renderArtists() {
     const image = profile?.image
       ? `<img src="${escapeHtml(profile.image)}" alt="" loading="lazy">`
       : escapeHtml(initials(name));
-    const spotifyUrl = profile?.url || directSearchUrl(name);
     return `<article class="artist-card">
       <button class="artist-main" type="button" data-artist="${escapeHtml(name)}">
         <span class="artist-avatar">${image}</span>
@@ -216,7 +215,6 @@ function renderArtists() {
           <span class="match-badge ${label.type}">${escapeHtml(label.text)}</span>
         </span>
       </button>
-      <a class="spotify-link" href="${escapeHtml(spotifyUrl)}" target="_blank" rel="noopener" aria-label="Abrir ${escapeHtml(name)} en Spotify">▶</a>
     </article>`;
   }).join('') : '<div class="empty-state">No encontramos artistas con ese nombre.</div>';
 

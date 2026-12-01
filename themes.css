@@ -1,0 +1,765 @@
+/*
+ * Festivalfy · diseños alternativos
+ *
+ * Este fichero solo se aplica cuando <html> lleva data-ff-theme="…"
+ * (lima, azafran, ciruela o constructivista). El diseño original no tiene
+ * atributo, así que ninguna regla de aquí le afecta: no se toca styles.css
+ * ni el CSS que genera festivalfy.js.
+ *
+ * Los selectores llevan el prefijo html[data-ff-theme] para ganar en
+ * especificidad a los estilos originales sin necesidad de !important
+ * (salvo en las variables de acento de los días y en la portada de la ficha,
+ * que el original fija en línea).
+ */
+
+/* ------------------------------------------------------------------
+   Selector de diseño (se ve en todos los diseños, incluido el original)
+   ------------------------------------------------------------------ */
+.design-picker-button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  margin: -6px 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.design-picker-swatches { display: flex; flex: 0 0 auto; }
+.design-picker-swatches i {
+  width: 22px; height: 22px; border: 2px solid var(--panel); border-radius: 50%;
+}
+.design-picker-swatches i + i { margin-left: -8px; }
+.design-picker-copy { flex: 1; min-width: 0; }
+.design-picker-copy strong, .design-picker-copy small { display: block; }
+.design-picker-copy strong { font-size: 15px; }
+.design-picker-copy small { margin-top: 2px; color: var(--muted); font-size: 12px; }
+.design-picker-arrow { color: var(--muted); font-size: 22px; line-height: 1; }
+.design-picker-button:focus-visible,
+.design-option:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+
+.design-dialog {
+  width: min(410px, calc(100% - 24px));
+  max-height: 86vh;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.design-dialog::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px); }
+.design-dialog .dialog-card > p { margin: 8px 0 14px; font-size: 13px; line-height: 1.5; }
+.design-options { display: grid; gap: 9px; margin: 14px 0 4px; }
+.design-option {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.design-option[aria-checked="true"] { border-color: var(--purple); box-shadow: 0 0 0 2px var(--purple) inset; }
+.design-option-swatch {
+  position: relative;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.design-option-swatch i { position: absolute; display: block; }
+.design-option-swatch i:nth-child(1) { left: 7px; top: 7px; width: 24px; height: 24px; border-radius: 50%; }
+.design-option-swatch i:nth-child(2) { right: 0; bottom: 0; width: 30px; height: 20px; border-radius: 30px 30px 0 0; }
+.design-option-copy { flex: 1; min-width: 0; }
+.design-option-copy strong, .design-option-copy small { display: block; }
+.design-option-copy strong { font-size: 15px; }
+.design-option-copy small { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.design-option-check { color: var(--purple); font-size: 18px; font-weight: 900; visibility: hidden; }
+.design-option[aria-checked="true"] .design-option-check { visibility: visible; }
+
+/* Colores de las muestras (siempre los reales de cada diseño) */
+.design-swatch-original { background: #24122f; }
+.design-swatch-original i:nth-child(1) { background: #bd55ff; }
+.design-swatch-original i:nth-child(2) { background: #e23bbc; }
+.design-swatch-lima { background: #0D0C0A; }
+.design-swatch-lima i:nth-child(1) { background: #D4F15A; }
+.design-swatch-lima i:nth-child(2) { background: #FF7A59; }
+.design-swatch-azafran { background: #08181A; }
+.design-swatch-azafran i:nth-child(1) { background: #F2B233; }
+.design-swatch-azafran i:nth-child(2) { background: #FF6B4A; }
+.design-swatch-ciruela { background: #160D13; }
+.design-swatch-ciruela i:nth-child(1) { background: #FFB26B; }
+.design-swatch-ciruela i:nth-child(2) { background: #FF5F7A; }
+.design-swatch-constructivista { background: #141210; }
+.design-swatch-constructivista i:nth-child(1) { background: #D9583F; }
+.design-swatch-constructivista i:nth-child(2) { background: #EFE8D8; }
+.design-swatch-constructivista { border-radius: 0; }
+.design-swatch-constructivista i:nth-child(2) { border-radius: 30px 30px 0 0; }
+
+/* ------------------------------------------------------------------
+   Paletas
+   ------------------------------------------------------------------ */
+html[data-ff-theme] {
+  --t-body: 'Archivo', 'Arial Narrow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --t-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --t-stretch: 62%;
+  --t-weight: 900;
+  --t-r: 16px;
+  --t-r2: 11px;
+  --t-pill: 999px;
+  --t-eyebrow: var(--t-acc);
+}
+html[data-ff-theme="lima"] {
+  --t-bg: #0D0C0A; --t-bg2: #070706; --t-surf: #161512; --t-surf2: #1F1D19;
+  --t-ink: #F2EEE4; --t-ink2: #CFC9BC; --t-muted: #A8A296;
+  --t-acc: #D4F15A; --t-acc-rgb: 212,241,90; --t-on: #11130A;
+  --t-sec: #FF7A59; --t-on-sec: #1A0A05; --t-art2: #FF7A59; --t-heart: #FF7A59;
+  --t-line: rgba(242,238,228,.12); --t-line2: rgba(242,238,228,.24);
+}
+html[data-ff-theme="azafran"] {
+  --t-bg: #08181A; --t-bg2: #041012; --t-surf: #0F2326; --t-surf2: #163035;
+  --t-ink: #EDF1EA; --t-ink2: #C5D0CB; --t-muted: #8FA8A6;
+  --t-acc: #F2B233; --t-acc-rgb: 242,178,51; --t-on: #1A1204;
+  --t-sec: #FF6B4A; --t-on-sec: #1A0804; --t-art2: #FF6B4A; --t-heart: #FF6B4A;
+  --t-line: rgba(237,241,234,.12); --t-line2: rgba(237,241,234,.24);
+}
+html[data-ff-theme="ciruela"] {
+  --t-bg: #160D13; --t-bg2: #0E070C; --t-surf: #21141D; --t-surf2: #2D1C28;
+  --t-ink: #F6ECE6; --t-ink2: #D9C9C9; --t-muted: #B3A0A8;
+  --t-acc: #FFB26B; --t-acc-rgb: 255,178,107; --t-on: #2A1305;
+  --t-sec: #FF5F7A; --t-on-sec: #2A0A12; --t-art2: #FF5F7A; --t-heart: #FF5F7A;
+  --t-line: rgba(246,236,230,.12); --t-line2: rgba(246,236,230,.24);
+}
+html[data-ff-theme="constructivista"] {
+  --t-bg: #141210; --t-bg2: #0C0B0A; --t-surf: #1D1A17; --t-surf2: #2A2622;
+  --t-ink: #EFE8D8; --t-ink2: #CFC8B8; --t-muted: #A39A8B;
+  --t-acc: #D9583F; --t-acc-rgb: 217,88,63; --t-on: #141210;
+  --t-sec: #EFE8D8; --t-on-sec: #141210; --t-art2: #EFE8D8; --t-heart: #D9583F;
+  --t-line: rgba(239,232,216,.16); --t-line2: rgba(239,232,216,.38);
+  --t-stretch: 75%; --t-weight: 800;
+  --t-r: 0px; --t-r2: 0px; --t-pill: 0px;
+  --t-eyebrow: var(--t-muted);
+}
+
+/* Las variables del diseño original se redirigen a la paleta activa:
+   así también cambian los estilos que usan var(--bg), var(--line)… */
+html[data-ff-theme] {
+  --bg: var(--t-bg);
+  --panel: var(--t-surf);
+  --panel-2: var(--t-surf2);
+  --line: var(--t-line);
+  --text: var(--t-ink);
+  --muted: var(--t-muted);
+  --purple: var(--t-acc);
+  --purple-deep: var(--t-acc);
+  --green: var(--t-acc);
+  --danger: var(--t-sec);
+  background: var(--t-bg2);
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+html[data-ff-theme] body { background: var(--t-bg2); color: var(--t-ink); font-family: var(--t-body); }
+html[data-ff-theme] .app-shell { background: var(--t-bg); }
+html[data-ff-theme] button, html[data-ff-theme] input { font-family: inherit; }
+
+/* Titulares: tipografía condensada en mayúsculas */
+html[data-ff-theme] :is(.section-heading, .brand, .festival-title, .hero-copy h1,
+  .lineup-header h1, .list-heading h2, .artist-detail-content h1, .profile-header h1,
+  .saved-header h1, .saved-section-heading h2, .saved-day-heading h2,
+  .saved-friends-hero h2, .day-card-date strong, .poster-dialog-head h2,
+  .festival-radio-copy h2, .profile-service-copy h2, .dialog-header h2,
+  .compare-summary strong, .design-dialog h2) {
+  font-family: var(--t-body);
+  font-stretch: var(--t-stretch);
+  font-weight: var(--t-weight);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+html[data-ff-theme] .brand { font-size: 31px; line-height: 1; }
+html[data-ff-theme] .brand-mark { color: var(--t-acc); }
+html[data-ff-theme] .section-heading { font-size: 34px; line-height: 1; }
+html[data-ff-theme] .lineup-header h1 { font-size: 36px; line-height: .95; }
+html[data-ff-theme] .list-heading h2 { font-size: 26px; }
+html[data-ff-theme] .profile-header h1,
+html[data-ff-theme] .saved-header h1 { font-size: 38px; line-height: .95; letter-spacing: 0; }
+html[data-ff-theme] .saved-section-heading h2 { font-size: 26px; }
+html[data-ff-theme] .saved-day-heading h2 { font-size: 26px; }
+html[data-ff-theme] .saved-friends-hero h2 { font-size: 28px; line-height: 1; }
+
+/* Etiquetas pequeñas en mono */
+html[data-ff-theme] :is(.eyebrow, .lineup-header small, .dialog-header small,
+  .poster-dialog-head small, .saved-section-kicker, .saved-friends-hero > span,
+  .saved-header .eyebrow, .artist-country-code, .day-card-weekday, .day-card-date small,
+  .day-card-copy .day-card-kicker, .filter-group-title, .artist-player-label,
+  .text-button, .match-badge) {
+  font-family: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+html[data-ff-theme] :is(.eyebrow, .lineup-header small, .dialog-header small,
+  .poster-dialog-head small, .saved-header .eyebrow, .saved-friends-hero > span) { color: var(--t-eyebrow); }
+html[data-ff-theme] .festival-card .eyebrow { color: var(--t-acc); }
+
+/* Botones redondos / de volver */
+html[data-ff-theme] :is(.round-button, .back-button, .dialog-close, .poster-dialog-close) {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+
+/* Búsqueda */
+html[data-ff-theme] .search-box {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r2);
+  background: var(--t-surf);
+  color: var(--t-muted);
+}
+html[data-ff-theme] .search-box input { color: var(--t-ink); }
+html[data-ff-theme] .footnote { color: var(--t-muted); }
+
+/* ------------------------------------------------------------------
+   Portada y tarjetas de festival
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .festival-card,
+html[data-ff-theme] .festival-card.festival-theme-sonar,
+html[data-ff-theme] .festival-card.festival-theme-bbk {
+  border: 1px solid var(--t-line2);
+  border-radius: var(--t-r);
+  background: var(--t-surf2);
+  box-shadow: none;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .festival-card::before {
+  content: '';
+  position: absolute;
+  top: -46px; right: -50px;
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  background: var(--t-acc);
+}
+html[data-ff-theme] .festival-card::after {
+  content: '';
+  position: absolute;
+  top: 96px; right: 0;
+  width: 96px; height: 48px;
+  border-radius: 96px 96px 0 0;
+  background: var(--t-art2);
+}
+html[data-ff-theme] #festivalList .festival-card:nth-child(2)::before { background: var(--t-art2); }
+html[data-ff-theme] #festivalList .festival-card:nth-child(2)::after { background: var(--t-acc); }
+html[data-ff-theme] #festivalList .festival-card:nth-child(3)::before { background: var(--t-ink); }
+html[data-ff-theme] .festival-card-glow {
+  background-image: radial-gradient(circle, var(--t-bg) 1.2px, transparent 1.7px);
+  background-size: 7px 7px;
+  opacity: .22;
+  backdrop-filter: none;
+}
+html[data-ff-theme] .festival-card-content {
+  z-index: 2;
+  background: linear-gradient(0deg, var(--t-bg) 0%, rgba(0,0,0,0) 62%);
+}
+html[data-ff-theme] .festival-title {
+  top: 70px;
+  font-size: 40px;
+  line-height: .9;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .festival-meta { color: var(--t-ink2); }
+html[data-ff-theme] .festival-link { color: var(--t-acc); font-weight: 800; }
+html[data-ff-theme] #festivalList .festival-card:focus-visible { outline-color: var(--t-acc); }
+
+/* ------------------------------------------------------------------
+   Ficha del festival
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .festival-hero,
+html[data-ff-theme] .festival-theme-sonar .festival-hero,
+html[data-ff-theme] .festival-theme-bbk .festival-hero {
+  overflow: hidden;
+  border-bottom: 1px solid var(--t-line);
+  background: var(--t-surf2);
+}
+html[data-ff-theme] .festival-hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -40px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: var(--t-acc);
+}
+html[data-ff-theme] .festival-hero::after {
+  content: '';
+  position: absolute;
+  top: 56px; right: 0;
+  width: 96px; height: 48px;
+  border-radius: 96px 96px 0 0;
+  background: var(--t-art2);
+}
+html[data-ff-theme] .festival-hero .hero-overlay {
+  background: linear-gradient(0deg, var(--t-bg) 0%, rgba(0,0,0,0) 78%);
+}
+html[data-ff-theme] .festival-hero .hero-copy h1 {
+  font-size: 40px;
+  line-height: .88;
+  letter-spacing: 0;
+}
+html[data-ff-theme] .festival-facts { color: var(--t-ink) !important; }
+html[data-ff-theme] .festival-intro > p { color: var(--t-muted); }
+
+html[data-ff-theme] .tabs { border-bottom: 1px solid var(--t-line); }
+html[data-ff-theme] .tab {
+  color: var(--t-muted);
+  font-family: var(--t-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+html[data-ff-theme] .tab.active { border-bottom-color: var(--t-acc); color: var(--t-ink); }
+
+/* Días del festival */
+html[data-ff-theme] .day-card-v2 {
+  --day-accent: var(--t-acc) !important;
+  --day-accent-rgb: var(--t-acc-rgb) !important;
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+  box-shadow: none;
+}
+html[data-ff-theme] .day-card-v2::before { display: none; }
+html[data-ff-theme] .day-card-v2::after { box-shadow: none; }
+html[data-ff-theme] .day-card-date { border-right-color: var(--t-line); }
+html[data-ff-theme] .day-card-date strong { font-size: 36px; }
+html[data-ff-theme] .day-card-date small,
+html[data-ff-theme] .day-card-copy small { color: var(--t-muted); }
+html[data-ff-theme] .day-card-copy strong { color: var(--t-ink); }
+html[data-ff-theme] .day-card-arrow-v2 { border-radius: var(--t-pill); }
+
+html[data-ff-theme] .info-card {
+  border-color: var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+  color: var(--t-ink2);
+}
+html[data-ff-theme] .info-card a { color: var(--t-acc); }
+
+/* Botones de acción */
+html[data-ff-theme] .festival-primary,
+html[data-ff-theme] .spotify-primary,
+html[data-ff-theme] .festival-radio-play,
+html[data-ff-theme] .festival-radio-open {
+  border: 0;
+  border-radius: var(--t-pill);
+  background: var(--t-acc);
+  box-shadow: none;
+  color: var(--t-on);
+}
+html[data-ff-theme] .secondary-button,
+html[data-ff-theme] .festival-radio-remix,
+html[data-ff-theme] .festival-radio-admin button {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: var(--t-surf2);
+  color: var(--t-ink);
+}
+html[data-ff-theme] .status-dot.connected { background: var(--t-acc); box-shadow: 0 0 0 4px rgba(var(--t-acc-rgb), .16); }
+
+/* Panel de Spotify y radio */
+html[data-ff-theme] .spotify-panel,
+html[data-ff-theme] .festival-radio-card,
+html[data-ff-theme] .profile-service-card {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+}
+html[data-ff-theme] .festival-radio-card::after { border-color: rgba(var(--t-acc-rgb), .1); }
+html[data-ff-theme] .festival-radio-icon {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r2);
+  background: rgba(var(--t-acc-rgb), .12);
+  color: var(--t-acc);
+}
+html[data-ff-theme] .festival-radio-copy small { color: var(--t-acc); font-family: var(--t-mono); letter-spacing: .1em; }
+html[data-ff-theme] .festival-radio-copy h2 { color: var(--t-ink); font-size: 24px; }
+html[data-ff-theme] .festival-radio-copy p,
+html[data-ff-theme] .festival-radio-progress small,
+html[data-ff-theme] .festival-radio-admin-state,
+html[data-ff-theme] .festival-radio-dynamic-status { color: var(--t-muted); }
+html[data-ff-theme] .festival-radio-track,
+html[data-ff-theme] .progress-track { background: var(--t-surf2); }
+html[data-ff-theme] .festival-radio-track span,
+html[data-ff-theme] .progress-track span { background: var(--t-acc); }
+html[data-ff-theme] #festivalRadioCard .festival-radio-open { border-color: var(--t-line2); background: var(--t-surf2); color: var(--t-ink); }
+html[data-ff-theme] #festivalRadioCard .festival-radio-open span:first-child { color: var(--t-acc); }
+
+/* ------------------------------------------------------------------
+   Lista por días
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .lineup-header small { color: var(--t-eyebrow); }
+html[data-ff-theme] .day-chip {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r2);
+  background: transparent;
+  color: var(--t-muted);
+}
+html[data-ff-theme] .day-chip.active {
+  border-color: var(--t-acc);
+  background: var(--t-acc);
+  color: var(--t-on);
+}
+html[data-ff-theme] .text-button { color: var(--t-acc); }
+
+html[data-ff-theme] .artist-list { gap: 0; border-top: 1px solid var(--t-line2); }
+html[data-ff-theme] .artist-card {
+  border: 0;
+  border-bottom: 1px solid var(--t-line);
+  border-radius: 0;
+  padding: 10px 0;
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .artist-avatar {
+  border-radius: var(--t-r2);
+  background: var(--t-surf2);
+  color: var(--t-ink);
+  font-family: var(--t-body);
+  font-stretch: var(--t-stretch);
+  font-weight: 900;
+  font-size: 22px;
+}
+html[data-ff-theme] .artist-card:nth-child(4n+1) .artist-avatar { background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .artist-card:nth-child(4n+2) .artist-avatar { background: var(--t-sec); color: var(--t-on-sec); }
+html[data-ff-theme] .artist-card:nth-child(4n+3) .artist-avatar { background: var(--t-ink); color: var(--t-bg); }
+html[data-ff-theme] .artist-copy strong { font-size: 17px; font-weight: 700; color: var(--t-ink); }
+html[data-ff-theme] .artist-copy small { color: var(--t-muted); }
+html[data-ff-theme] .match-badge,
+html[data-ff-theme] .match-badge.verified,
+html[data-ff-theme] .match-badge.pending {
+  margin-top: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--t-muted);
+  font-size: 10px;
+}
+html[data-ff-theme] .match-badge.verified { color: var(--t-acc); }
+html[data-ff-theme] .match-badge.pending { color: var(--t-sec); }
+
+/* Corazón (único botón de acción de cada artista) */
+html[data-ff-theme] .artist-favorite,
+html[data-ff-theme] .artist-detail-favorite,
+html[data-ff-theme] #artistList .artist-favorite {
+  border-color: var(--t-line2);
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] #artistList .artist-favorite { border: 0; }
+html[data-ff-theme] .artist-favorite.active,
+html[data-ff-theme] .artist-detail-favorite.active,
+html[data-ff-theme] #artistList .artist-favorite.active {
+  border-color: var(--t-heart);
+  background: transparent;
+  color: var(--t-heart);
+}
+html[data-ff-theme] #artistList .artist-favorite:focus-visible { outline-color: var(--t-heart); }
+html[data-ff-theme] .artist-detail-favorite { border-radius: var(--t-pill); background: var(--t-bg); }
+
+/* Filtros */
+html[data-ff-theme] .filter-toggle,
+html[data-ff-theme] .filter-chip {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .filter-toggle.has-filters { border-color: var(--t-acc); color: var(--t-ink); }
+html[data-ff-theme] .filter-toggle-count { background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .filter-clear,
+html[data-ff-theme] .filter-chip small { color: var(--t-muted); }
+html[data-ff-theme] .filter-panel {
+  border-color: var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+}
+html[data-ff-theme] .filter-chip[aria-pressed="true"] {
+  border-color: var(--t-acc);
+  background: rgba(var(--t-acc-rgb), .14);
+  color: var(--t-ink);
+}
+html[data-ff-theme] .filter-chip[aria-pressed="true"] small { color: var(--t-acc); }
+html[data-ff-theme] .empty-state { color: var(--t-muted); }
+
+/* ------------------------------------------------------------------
+   Ficha del artista
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .artist-detail-hero { overflow: hidden; background-color: var(--t-surf2); }
+/* Sin foto de Spotify: portada ilustrada con el diseño elegido */
+html[data-ff-theme] .artist-detail-hero:not([style*="url("]) { background-image: none !important; }
+html[data-ff-theme] .artist-detail-hero:not([style*="url("])::before {
+  content: '';
+  position: absolute;
+  top: 60px; left: 34px;
+  width: 170px; height: 170px;
+  border-radius: 50%;
+  background: var(--t-acc);
+}
+html[data-ff-theme] .artist-detail-hero:not([style*="url("])::after {
+  content: '';
+  position: absolute;
+  right: 0; bottom: 44px;
+  width: 200px; height: 100px;
+  border-radius: 200px 200px 0 0;
+  background: var(--t-art2);
+}
+html[data-ff-theme] .artist-detail-hero .hero-overlay {
+  z-index: 1;
+  background: linear-gradient(0deg, var(--t-bg) 0%, rgba(0,0,0,0) 52%);
+}
+html[data-ff-theme] .artist-detail-hero .floating,
+html[data-ff-theme] .artist-detail-hero .artist-detail-favorite { z-index: 3; }
+html[data-ff-theme] .artist-detail-content > p { color: var(--t-muted); }
+html[data-ff-theme] #artistScreen .artist-title-row #artistDetailName {
+  font-size: clamp(42px, 12vw, 56px);
+  line-height: .92;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .artist-country-code { color: var(--t-sec); font-size: 14px; }
+html[data-ff-theme] .artist-genre {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .artist-metadata-state { color: var(--t-muted); }
+html[data-ff-theme] .profile-link {
+  border-radius: var(--t-r2);
+  background: var(--t-acc);
+  color: var(--t-on);
+}
+html[data-ff-theme] .spotify-attribution { color: var(--t-muted); }
+
+/* Reproductor incrustado */
+html[data-ff-theme] .artist-player-load {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r2);
+  background: var(--t-surf);
+  color: var(--t-ink);
+}
+html[data-ff-theme] .artist-player-load span:first-child,
+html[data-ff-theme] .artist-premium-brand { color: var(--t-acc); }
+html[data-ff-theme] .artist-premium-card {
+  border-color: var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+}
+html[data-ff-theme] .artist-premium-main { background: var(--t-acc); color: var(--t-on); box-shadow: none; }
+html[data-ff-theme] .artist-premium-track { background: var(--t-line2); }
+html[data-ff-theme] .artist-premium-fill { background: var(--t-acc); }
+html[data-ff-theme] .artist-player-hint,
+html[data-ff-theme] .artist-player-label,
+html[data-ff-theme] .artist-premium-artist,
+html[data-ff-theme] .artist-premium-status { color: var(--t-muted); }
+
+/* ------------------------------------------------------------------
+   Navegación inferior, aviso y mini reproductor
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .bottom-nav {
+  border-top: 1px solid var(--t-line);
+  background: var(--t-bg);
+  backdrop-filter: none;
+}
+html[data-ff-theme] .nav-item {
+  position: relative;
+  color: var(--t-muted);
+  font-family: var(--t-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+html[data-ff-theme] .nav-item.active { color: var(--t-acc); }
+html[data-ff-theme] .nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: 50%;
+  width: 28px; height: 3px;
+  transform: translateX(-50%);
+  background: var(--t-acc);
+}
+html[data-ff-theme] .saved-nav-count { background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .toast {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r2);
+  background: var(--t-surf2);
+  color: var(--t-ink);
+  box-shadow: none;
+}
+html[data-ff-theme] .festivalfy-mini-player {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+  box-shadow: none;
+}
+html[data-ff-theme] .festivalfy-mini-control.main { background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .festivalfy-mini-fill { background: var(--t-acc); }
+html[data-ff-theme] .festivalfy-mini-progress { background: var(--t-line2); }
+html[data-ff-theme] .festivalfy-mini-artist { color: var(--t-muted); }
+
+/* ------------------------------------------------------------------
+   Mi cartel y Mis amigos
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .saved-subtabs {
+  border-color: var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+  box-shadow: none;
+}
+html[data-ff-theme] .saved-subtab { border-radius: var(--t-r2); color: var(--t-muted); }
+html[data-ff-theme] .saved-subtab.active {
+  background: var(--t-acc);
+  color: var(--t-on);
+  box-shadow: none;
+}
+html[data-ff-theme] .saved-friends-count { background: var(--t-ink); color: var(--t-bg); }
+html[data-ff-theme] .saved-subtab.active .saved-friends-count { background: var(--t-on); color: var(--t-acc); }
+html[data-ff-theme] .saved-section-kicker,
+html[data-ff-theme] .saved-summary,
+html[data-ff-theme] .saved-friends-hero p,
+html[data-ff-theme] .saved-friends-intro,
+html[data-ff-theme] .friends-limit,
+html[data-ff-theme] .compare-group-note,
+html[data-ff-theme] .compare-summary span { color: var(--t-muted); }
+html[data-ff-theme] .saved-summary { color: var(--t-ink2); }
+html[data-ff-theme] .saved-day-heading span {
+  border-radius: var(--t-pill);
+  background: var(--t-surf2);
+  color: var(--t-acc);
+}
+html[data-ff-theme] .saved-artist-list { gap: 0; border-top: 1px solid var(--t-line2); }
+html[data-ff-theme] .saved-artist-card {
+  border: 0;
+  border-bottom: 1px solid var(--t-line);
+  border-radius: 0;
+  padding: 10px 0;
+  background: transparent;
+}
+html[data-ff-theme] .saved-artist-main { color: var(--t-ink); }
+html[data-ff-theme] .spotify-link { border-radius: var(--t-pill); background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .saved-empty,
+html[data-ff-theme] .friends-empty,
+html[data-ff-theme] .compare-empty {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r);
+  color: var(--t-muted);
+}
+html[data-ff-theme] .saved-empty .empty-heart { color: var(--t-heart); }
+
+html[data-ff-theme] .saved-poster-cta {
+  border: 1px solid var(--t-line2);
+  border-radius: var(--t-r);
+  background: var(--t-surf2);
+  box-shadow: none;
+}
+html[data-ff-theme] .saved-poster-cta::before { color: var(--t-muted); }
+html[data-ff-theme] .saved-poster-cta::after { border-color: rgba(var(--t-acc-rgb), .16); }
+html[data-ff-theme] .saved-poster-icon { color: var(--t-acc); font-family: var(--t-mono); font-weight: 500; }
+html[data-ff-theme] .saved-poster-copy strong { color: var(--t-ink); font-family: var(--t-body); }
+html[data-ff-theme] .saved-poster-copy span { color: var(--t-muted); }
+html[data-ff-theme] .saved-poster-button {
+  border-radius: var(--t-pill);
+  background: var(--t-acc);
+  box-shadow: none;
+  color: var(--t-on);
+}
+html[data-ff-theme] .saved-share button {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .saved-share button.primary {
+  border-color: var(--t-acc);
+  background: transparent;
+  color: var(--t-acc);
+}
+html[data-ff-theme] .friend-cartel-card,
+html[data-ff-theme] .compare-summary {
+  border-color: var(--t-line);
+  border-radius: var(--t-r);
+  background: var(--t-surf);
+}
+html[data-ff-theme] .friend-cartel-main { color: var(--t-ink); }
+html[data-ff-theme] .friend-cartel-main span { color: var(--t-muted); }
+html[data-ff-theme] .friend-cartel-main b,
+html[data-ff-theme] .compare-summary strong { color: var(--t-acc); }
+html[data-ff-theme] .compare-summary strong { font-size: 34px; }
+html[data-ff-theme] .friend-cartel-actions button {
+  border-color: var(--t-line2);
+  border-radius: var(--t-pill);
+  background: transparent;
+  color: var(--t-ink);
+}
+html[data-ff-theme] .compare-group-heading h2 { color: var(--t-ink); }
+html[data-ff-theme] .compare-group-heading span { color: var(--t-muted); }
+
+/* Diálogos (póster y revisión) */
+html[data-ff-theme] .festivalfy-poster-dialog,
+html[data-ff-theme] .review-dialog {
+  border-color: var(--t-line2);
+  border-radius: var(--t-r);
+  background: var(--t-bg);
+}
+html[data-ff-theme] .poster-share-primary { background: var(--t-acc); color: var(--t-on); border-radius: var(--t-pill); }
+html[data-ff-theme] .poster-save-secondary { border-color: var(--t-line2); background: transparent; color: var(--t-ink); border-radius: var(--t-pill); }
+html[data-ff-theme] .candidate { border-color: var(--t-line); border-radius: var(--t-r2); background: var(--t-surf); }
+
+/* ------------------------------------------------------------------
+   Perfil
+   ------------------------------------------------------------------ */
+html[data-ff-theme] .profile-avatar {
+  border-color: var(--t-line2);
+  background: var(--t-acc);
+  color: var(--t-on);
+  box-shadow: none;
+}
+html[data-ff-theme] .profile-intro small,
+html[data-ff-theme] .profile-service-card > p,
+html[data-ff-theme] .profile-service-status,
+html[data-ff-theme] .profile-service-card .profile-service-note { color: var(--t-muted); }
+html[data-ff-theme] .profile-spotify-logo { background: var(--t-acc); color: var(--t-on); }
+html[data-ff-theme] .profile-editor-button { border-color: var(--t-line2); background: transparent; color: var(--t-acc); }
+
+/* ------------------------------------------------------------------
+   Ajustes propios del diseño constructivista
+   ------------------------------------------------------------------ */
+html[data-ff-theme="constructivista"] .artist-detail-hero:not([style*="url("])::after {
+  left: 0; right: auto; width: 220px; height: 110px; border-radius: 220px 220px 0 0;
+}
+html[data-ff-theme="constructivista"] .festival-card::after,
+html[data-ff-theme="constructivista"] .festival-hero::after { background: var(--t-ink); }
+html[data-ff-theme="constructivista"] .artist-genre,
+html[data-ff-theme="constructivista"] .filter-chip,
+html[data-ff-theme="constructivista"] .filter-toggle {
+  font-family: var(--t-mono);
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+html[data-ff-theme="constructivista"] .saved-friends-count,
+html[data-ff-theme="constructivista"] .saved-day-heading span,
+html[data-ff-theme="constructivista"] .saved-nav-count,
+html[data-ff-theme="constructivista"] .status-dot,
+html[data-ff-theme="constructivista"] .filter-toggle-count { border-radius: 0; }
+html[data-ff-theme="constructivista"] .artist-avatar img { border-radius: 0; }

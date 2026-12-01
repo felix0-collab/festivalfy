@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09080d">
   <meta name="description" content="Descubre los artistas de tus festivales y escúchalos en Spotify.">
-  <meta name="festivalfy-build" content="20261201-festival-drafts">
+  <meta name="festivalfy-build" content="20261201-design-picker">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Festivalfy</title>
   <link rel="preconnect" href="https://i.scdn.co">
-  <link rel="stylesheet" href="./styles.css?v=20261201-festival-drafts">
+  <script>try{var t=localStorage.getItem('festivalfy_design_v1');if(t&&t!=='original')document.documentElement.setAttribute('data-ff-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="./styles.css?v=20261201-design-picker">
+  <link rel="stylesheet" href="./themes.css?v=20261201-design-picker">
 </head>
 <body>
   <main class="app-shell" id="app">
@@ -26,6 +29,12 @@
           <span>⌕</span>
           <input id="festivalSearch" type="search" placeholder="Buscar festivales" autocomplete="off">
         </label>
+
+        <button class="design-picker-button" id="designPickerButton" type="button" aria-haspopup="dialog">
+          <span class="design-picker-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="design-picker-copy"><strong>Elegir diseño</strong><small id="designPickerCurrent">Original</small></span>
+          <span class="design-picker-arrow" aria-hidden="true">›</span>
+        </button>
 
         <h1 class="section-heading">Próximamente</h1>
 
@@ -194,8 +203,9 @@
   <script src="./published-spotify-data-3.js?v=20261104-1000" defer></script>
   <script src="./published-spotify-data-4.js?v=20261104-1000" defer></script>
   <script src="./artist-metadata-static.js?v=20261104-1000" defer></script>
-  <script src="./festival-catalog.js?v=20261201-festival-drafts" defer></script>
-  <script src="./festival-start.js?v=20261201-festival-drafts" defer></script>
+  <script src="./festival-catalog.js?v=20261201-design-picker" defer></script>
+  <script src="./festival-start.js?v=20261201-design-picker" defer></script>
+  <script src="./design-picker.js?v=20261201-design-picker" defer></script>
 </body>
 </html>
 

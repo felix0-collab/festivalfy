@@ -6675,3 +6675,47 @@ function installFestivalPublicationPanel() {
   window.addEventListener('storage',event=>{if([artistKey,friendsKey].includes(event.key))updateSummary();});
   updateSummary();
 })();
+
+
+/* Herramientas de administración centralizadas en Perfil. */
+(() => {
+  const section=document.getElementById('profileAdminSection');
+  if (!section || !window.FestivalfyAccess?.isAdmin) return;
+  section.hidden=false;
+  document.getElementById('profileAdminFestival').textContent=`Festival seleccionado: ${FESTIVAL.name}`;
+  const style=document.createElement('style');
+  style.textContent=`
+    .profile-admin-section[hidden] { display:none !important; }
+    .profile-admin-section h3 { margin:18px 0 8px; font-size:15px; }
+    .profile-admin-section #spotifyPanel { margin:14px 0; }
+    .profile-admin-section .festival-radio-admin { margin:0; padding:0; border:0; }
+    .profile-admin-section .festival-radio-admin button { width:100%; }
+    .profile-admin-section .festival-publication-panel { margin:16px 0; }
+    .profile-admin-block { margin-top:18px; }
+    .profile-admin-block > p { margin:4px 0 10px; }
+    .profile-admin-other { margin-top:18px; }
+  `;
+  document.head.appendChild(style);
+  const spotify=document.getElementById('spotifyPanel');
+  if (spotify) {
+    const host=document.getElementById('profileAdminSpotify');
+    const title=document.createElement('h3');title.textContent='Spotify de administración';host.append(title,spotify);
+  }
+  const radio=document.getElementById('festivalRadioAdmin');
+  const radioHost=document.getElementById('profileAdminRadio');
+  radioHost.className='profile-admin-block';
+  const radioTitle=document.createElement('h3');radioTitle.textContent='Radio del festival';radioHost.appendChild(radioTitle);
+  const hint=document.createElement('p');hint.className='profile-summary';
+  if (radio) {
+    hint.textContent='Actualiza la playlist con 200 canciones de artistas verificados. Usa la cuenta de Spotify propietaria de la lista.';
+    radioHost.append(hint,radio);
+  } else {
+    hint.textContent='La actualización de la radio está disponible para Primavera Sound.';
+    const link=document.createElement('a');link.href=`?festival=${encodeURIComponent(FESTIVAL_CATALOG.DEFAULT_ID)}`;link.textContent='Abrir Primavera Sound';
+    radioHost.append(hint,link);
+  }
+  const publication=document.getElementById('festivalPublicationPanel');
+  if (publication) document.getElementById('profileAdminPublication').appendChild(publication);
+  document.getElementById('profileAdminArtists').addEventListener('click',openFestival);
+  document.getElementById('profileAdminFestivals').addEventListener('click',()=>showScreen('home'));
+})();

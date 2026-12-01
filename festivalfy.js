@@ -2577,7 +2577,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   if (ACTIVE_FESTIVAL_ID !== FESTIVAL_CATALOG.DEFAULT_ID) return;
   const PLAYLIST_ID = '7lxl2eyUucpEXVs4PHbv6e';
   const PLAYLIST_URL = `https://open.spotify.com/playlist/${PLAYLIST_ID}`;
-  const TARGET_TRACKS = 20;
+  const TARGET_TRACKS = 200;
   const RADIO_STORAGE_KEY = 'festivalfy_radio_status_v1';
   const RADIO_SCOPE = 'playlist-modify-public';
 
@@ -2841,29 +2841,14 @@ resolveAct = async function resolveActSafely(name, force = false) {
     return payload;
   }
 
-  async function chooseTrack(profile, usedTrackIds) {
+  async function findRadioTracks(profile) {
     const cleanName = String(profile.name).replace(/["\\]/g, ' ').trim();
-    const params = new URLSearchParams({
-      q: `artist:"${cleanName}"`,
-      type: 'track',
-      market: 'ES',
-      limit: '10'
-    });
+    const params = new URLSearchParams({q:`artist:"${cleanName}"`,type:'track',market:'ES',limit:'10'});
     const payload = await spotifyFetch(`/search?${params}`);
-    const matches = (payload.tracks?.items || []).filter(track => {
-      if (!track?.id || !track?.uri || usedTrackIds.has(track.id)) return false;
-      if (track.is_local || track.is_playable === false) return false;
-      return (track.artists || []).some(artist => artist.id === profile.id);
-    });
-    if (!matches.length) return null;
-    const choice = matches[crypto.getRandomValues(new Uint32Array(1))[0] % matches.length];
-    return {
-      id: choice.id,
-      uri: choice.uri,
-      name: choice.name,
-      artistId: profile.id,
-      artistName: profile.name
-    };
+    return shuffle((payload.tracks?.items || []).filter(track =>
+      track?.id && track?.uri && !track.is_local && track.is_playable !== false
+      && (track.artists || []).some(artist => artist.id === profile.id)
+    ).map(track => ({id:track.id,uri:track.uri,name:track.name,artistId:profile.id,artistName:profile.name})));
   }
 
   async function updateFestivalRadio() {
@@ -2889,39 +2874,48 @@ resolveAct = async function resolveActSafely(name, force = false) {
     let checked = 0;
 
     try {
+      // Busca todos los perfiles verificados antes de repetir artistas.
+      const candidates=[];
       for (const profile of profiles) {
-        if (selected.length >= TARGET_TRACKS) break;
         checked += 1;
-        setProgress(
-          selected.length,
-          TARGET_TRACKS,
-          `${selected.length} de ${TARGET_TRACKS} canciones · buscando ${profile.name}`
-        );
-
+        setProgress(checked, profiles.length, `Buscando canciones · ${checked} de ${profiles.length} artistas`);
         try {
-          const track = await chooseTrack(profile, usedTrackIds);
-          if (track) {
-            selected.push(track);
-            usedTrackIds.add(track.id);
-          }
+          const tracks=await findRadioTracks(profile);
+          if (tracks.length) candidates.push(tracks);
         } catch (error) {
-          console.warn('Festival radio track search failed for', profile.name, error);
+          console.warn('Festival radio track search failed for',profile.name,error);
           if (/conecta|permiso|token|sesión|session/i.test(error.message || '')) throw error;
         }
-
         await sleep(90);
       }
-
-      if (selected.length < 10) {
-        throw new Error('No se han encontrado suficientes canciones válidas para crear la radio.');
+      // Una canción por artista en cada vuelta, sin repetir canciones.
+      while (selected.length<TARGET_TRACKS) {
+        let added=false;
+        for (const tracks of candidates) {
+          while (tracks.length && usedTrackIds.has(tracks[0].id)) tracks.shift();
+          const track=tracks.shift();
+          if (!track) continue;
+          selected.push(track);
+          usedTrackIds.add(track.id);
+          added=true;
+          if (selected.length===TARGET_TRACKS) break;
+        }
+        if (!added) break;
+      }
+      if (selected.length<TARGET_TRACKS) {
+        throw new Error(`Solo se encontraron ${selected.length} canciones válidas; la lista de Spotify no se ha modificado. Verifica más artistas e inténtalo de nuevo.`);
       }
 
-      const shuffledTracks = shuffle(selected);
-      setProgress(shuffledTracks.length, TARGET_TRACKS, 'Guardando las canciones en Spotify…');
-      await spotifyWrite(`/playlists/${PLAYLIST_ID}/items`, {
-        method: 'PUT',
-        body: {uris: shuffledTracks.map(track => track.uri)}
-      });
+      const shuffledTracks=shuffle(selected);
+      const uris=shuffledTracks.map(track=>track.uri);
+      setProgress(0, 2, 'Guardando canciones en Spotify · 1 de 2…');
+      await spotifyWrite(`/playlists/${PLAYLIST_ID}/items`, {method:'PUT',body:{uris:uris.slice(0,100)}});
+      try {
+        setProgress(1, 2, 'Guardando canciones en Spotify · 2 de 2…');
+        await spotifyWrite(`/playlists/${PLAYLIST_ID}/items`, {method:'POST',body:{uris:uris.slice(100,200)}});
+      } catch (error) {
+        throw new Error(`Se guardaron las primeras 100 canciones, pero Spotify no aceptó el segundo bloque: ${error.message || 'error de conexión'}. Vuelve a actualizar la radio.`);
+      }
 
       const savedState = {
         playlistId: PLAYLIST_ID,

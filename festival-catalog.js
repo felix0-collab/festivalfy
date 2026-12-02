@@ -48,6 +48,27 @@
       dayLabels:{'Por anunciar':'Artistas anunciados'},
       multiActs:{'Club Romántico: Dngdngdng b2b Florentino':['DNGDNGDNG','Florentino']},
       aliases:{'Amelie Lens presents AURA':'Amelie Lens','DJ Shadow celebrates 30 years of Endtroducing…..':'DJ Shadow'}
+    } ,
+    {
+      id:'mad-cool-2027',published:false,name:'Mad Cool by Zurich 2027',shortName:'Mad Cool 2027',
+      title:['Mad Cool','Madrid'],posterTitle:['MI MAD COOL','MADRID 2027'],city:'Madrid',
+      venue:'Iberdrola Music',dates:'7–10 julio 2027',posterDates:'7–10 JUL 2027',year:2027,
+      sourceUrl:'https://madcoolfestival.es/noticia/line-up-mad-cool-by-zurich-2027',
+      daysAnnounced:true,theme:'madcool',monthShort:'JUL',
+      days:{
+        'Mié 7':['Faith No More','Placebo','IDLES','Kneecap','The Mars Volta','Nothing But Thieves','Primus','Ecca Vandal','Lambrini Girls','The Struts','Perturbator','Getdown Services'],
+        'Jue 8':['Tame Impala','RAYE','Sombr','Daniel Caesar','5 Seconds of Summer','Leon Bridges','James Blake','Spoon','Violet Grohl','Mike D 5D','Alyssa Grace','Elle Coves','Cure For Paranoia','Pond','Gang of Youths','Rosa Linn','Girl in The Year Above','Sofia & The Antoinettes','Bees & Honey','Fantastic Negrito','Kerala Dust'],
+        'Vie 9':['ENHYPEN','The Neighbourhood','Jungle','Alex Warren','Kehlani','Foals','Myles Smith','Hot Chip','Angèle','Paris Paloma','Noga Erez','BETWEEN FRIENDS','Maddie Ashman','Gurriers','Declan McKenna','corto.alto','Chloe Qisha','Dermot Henry','Janus Lester','MICO'],
+        'Sáb 10':['The Strokes','The xx','Jack Johnson','Tom Misch','Biffy Clyro','Christine and the Queens','Ezra Collective','Slowdive','The Avalanches (Live)','Balu Brigada','Florence Road','Rikas','The Royston Club','Keo','The Lathums','The North','Brigitte Calls Me Baby','Garage Flower']
+      },
+      dayLabels:{'Mié 7':'Miércoles 7 de julio · Opening Day','Jue 8':'Jueves 8 de julio','Vie 9':'Viernes 9 de julio','Sáb 10':'Sábado 10 de julio'},
+      dayMeta:{
+        'Mié 7':{weekday:'MIÉ',number:'07',sequence:'01',accent:'#a86dff',rgb:'168,109,255'},
+        'Jue 8':{weekday:'JUE',number:'08',sequence:'02',accent:'#cf5cff',rgb:'207,92,255'},
+        'Vie 9':{weekday:'VIE',number:'09',sequence:'03',accent:'#8b7cff',rgb:'139,124,255'},
+        'Sáb 10':{weekday:'SÁB',number:'10',sequence:'04',accent:'#f064a8',rgb:'240,100,168'}
+      },
+      multiActs:{},aliases:{'The Avalanches (Live)':'The Avalanches'}
     }
   ];
   function canView(id,isAdmin=false) {

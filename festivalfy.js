@@ -2523,7 +2523,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     $all('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === currentTab));
     const content = $('#festivalTabContent');
     content.innerHTML = `<div class="day-cards day-cards-v2">${Object.keys(FESTIVAL.days).map(day => {
-      const meta = DAY_META[day] || {weekday:'CARTEL',number:'…',sequence:'01',accent:'#67dcb1',rgb:'103,220,177'};
+      const meta = FESTIVAL.dayMeta?.[day] || DAY_META[day] || {weekday:'CARTEL',number:'…',sequence:'01',accent:'#67dcb1',rgb:'103,220,177'};
       const count = FESTIVAL.days[day].length;
       const countLabel = `${count} ${count === 1 ? 'actuación' : 'actuaciones'}`;
       return `
@@ -2536,7 +2536,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
           <span class="day-card-date" aria-hidden="true">
             <span class="day-card-weekday">${meta.weekday}</span>
             <strong>${meta.number}</strong>
-            <small>${day === 'Por anunciar' ? '2027' : 'JUN'}</small>
+            <small>${day === 'Por anunciar' ? String(FESTIVAL.year) : escapeHtml(FESTIVAL.monthShort || 'JUN')}</small>
           </span>
           <span class="day-card-copy">
             <span class="day-card-kicker">${day === 'Por anunciar' ? 'Primeros nombres' : `Jornada ${meta.sequence}`}</span>

@@ -5375,7 +5375,9 @@ resolveAct = async function resolveActSafely(name, force = false) {
     AU:'Australia',VE:'Venezuela',NL:'Países Bajos',SE:'Suecia',AR:'Argentina',GT:'Guatemala',PT:'Portugal',
     CL:'Chile',CO:'Colombia',KR:'Corea del Sur',ET:'Etiopía',SD:'Sudán',BR:'Brasil',NO:'Noruega',NG:'Nigeria',
     CM:'Camerún',FI:'Finlandia',MX:'México',IT:'Italia',JP:'Japón',BE:'Bélgica',DK:'Dinamarca',CH:'Suiza',
-    IS:'Islandia',NZ:'Nueva Zelanda',ZA:'Sudáfrica',PL:'Polonia',JM:'Jamaica'
+    IS:'Islandia',NZ:'Nueva Zelanda',ZA:'Sudáfrica',PL:'Polonia',JM:'Jamaica',
+    GE:'Georgia',DO:'República Dominicana',CN:'China',GH:'Ghana',PE:'Perú',PS:'Palestina',
+    AM:'Armenia',IL:'Israel',MY:'Malasia'
   };
 
   const selectedGenres = new Set();

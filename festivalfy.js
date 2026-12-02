@@ -4333,7 +4333,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
         ) return;
 
         if (exact.length >= MIN_STRICT_ARTIST_URIS) {
-          const restored=await playStrictArtistUris(profileId,exact,0,generation);
+          const restored=await playStrictArtistUris(profileId,shufflePlayerValues(exact),0,generation);
           if (restored) {
             artistQueueLockedProfileId=profileId;
             if (activePremiumUi?.status) {
@@ -4387,7 +4387,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       ) return;
 
       if (!exact.includes(currentUri)) exact.unshift(currentUri);
-      exact=rotateArtistUris(exact,currentUri).slice(0,20);
+      exact=rotateArtistUris(shufflePlayerValues(exact),currentUri).slice(0,20);
       cacheExactArtistUris(profileId,exact);
 
       if (exact.length < MIN_STRICT_ARTIST_URIS) {
@@ -4492,6 +4492,33 @@ resolveAct = async function resolveActSafely(name, force = false) {
     return uris;
   }
 
+  async function shuffledArtistTracks(profile, cached) {
+    // Search results carry album information, so interleave releases before
+    // adding any songs already known for this exact Spotify artist.
+    try {
+      const name=String(profile.name || '').replace(/["\\]/g,' ').trim();
+      if (!name) return shufflePlayerValues(cached);
+      const result=await userPlaybackRequest(`/search?type=track&limit=10&q=${encodeURIComponent(`artist:"${name}"`)}`);
+      const groups=new Map();
+      for (const track of result?.tracks?.items || []) {
+        if (!trackBelongsToProfile(track,profile.id) || track.is_local || track.is_playable===false) continue;
+        const key=track.album?.id || track.album?.uri || 'unknown';
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(track.uri);
+      }
+      const releases=shufflePlayerValues([...groups.values()].map(shufflePlayerValues));
+      const mix=[];
+      while (releases.some(group=>group.length)) {
+        for (const group of releases) if (group.length) mix.push(group.shift());
+      }
+      const known=shufflePlayerValues(cached);
+      return [...new Set([...mix,...known])].slice(0,20);
+    } catch (error) {
+      console.warn('Festivalfy no pudo preparar canciones aleatorias del artista.',profile.id,error);
+      return shufflePlayerValues(cached);
+    }
+  }
+
   async function startArtistPlayback(profile, ui) {
     if (!webPlayer || !webDeviceId) await ensureWebPlayer();
     try { webPlayer.activateElement(); } catch {}
@@ -4510,7 +4537,11 @@ resolveAct = async function resolveActSafely(name, force = false) {
     updateMiniVisibility();
     ui.main.disabled=true;
 
-    const cached=(artistTrackUriCache.get(profile.id) || []).slice(0,20);
+    const prior=(artistTrackUriCache.get(profile.id) || []).slice(0,20);
+    ui.status.textContent='Preparando canciones aleatorias del artista…';
+    const generation=artistQueueLockGeneration;
+    const cached=await shuffledArtistTracks(profile,prior);
+    if (generation !== artistQueueLockGeneration || currentPlaybackProfileId !== profile.id) { ui.main.disabled=false; return; }
     const hasStrictCache=cached.length >= MIN_STRICT_ARTIST_URIS;
     const contextUri=`spotify:artist:${profile.id}`;
 
@@ -4523,7 +4554,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
       try {
         await userPlaybackRequest(
-          `/me/player/shuffle?state=false&device_id=${encodeURIComponent(webDeviceId)}`,
+          `/me/player/shuffle?state=${hasStrictCache ? 'false' : 'true'}&device_id=${encodeURIComponent(webDeviceId)}`,
           {method:'PUT'}
         );
       } catch {}

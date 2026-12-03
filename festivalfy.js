@@ -6833,30 +6833,26 @@ function installFestivalPublicationPanel() {
 })();
 
 
-/* Navegación entre artistas de una misma jornada. */
+/* Navegación táctil entre artistas de una misma jornada. */
 (() => {
-  const content=document.querySelector('#artistScreen .artist-detail-content');
-  if (!content) return;
-  const nav=document.createElement('nav');
-  nav.className='artist-neighbors';
-  nav.setAttribute('aria-label','Navegar por los artistas del día');
-  nav.innerHTML='<button type="button" class="artist-neighbor-prev">← Anterior</button><span class="artist-neighbor-day"></span><button type="button" class="artist-neighbor-next">Siguiente →</button>';
-  content.appendChild(nav);
-  const prev=nav.querySelector('.artist-neighbor-prev'),next=nav.querySelector('.artist-neighbor-next'),dayText=nav.querySelector('.artist-neighbor-day');
+  const screen=document.getElementById('artistScreen');
+  const content=screen?.querySelector('.artist-detail-content');
+  if (!screen || !content) return;
+  const hint=document.createElement('p');
+  hint.className='artist-swipe-hint';
+  hint.textContent='↔ Desliza para cambiar de artista';
+  hint.hidden=true;
+  content.appendChild(hint);
   const style=document.createElement('style');
-  style.textContent=`.artist-neighbors{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 24px}.artist-neighbors[hidden]{display:none}.artist-neighbors button{min-height:44px;border:1px solid var(--t-line2,#493b50);background:var(--t-surf2,#1b171f);color:var(--t-ink,#fff);padding:10px 12px;font-weight:800;cursor:pointer}.artist-neighbors button:disabled{opacity:.35;cursor:default}.artist-neighbor-day{font-size:11px;color:var(--t-muted,#aaa0b2);text-align:center}`;
+  style.textContent=`.artist-swipe-hint{margin:18px 0 24px;color:var(--t-muted,#aaa0b2);font-size:11px;text-align:center}.artist-swipe-hint[hidden]{display:none}`;
   document.head.appendChild(style);
-  let day=null;
+  let day=null, touch=null;
   function update() {
     const artists=FESTIVAL.days[day] || [];
-    const index=artists.indexOf(activeArtist);
-    nav.hidden=previousScreen!=='lineup' || index<0 || artists.length<2;
-    if (nav.hidden) return;
-    prev.disabled=index===0;next.disabled=index===artists.length-1;
-    dayText.textContent=DAY_LABELS[day] || day;
+    hint.hidden=previousScreen!=='lineup' || !artists.includes(activeArtist) || artists.length<2;
   }
   const base=openArtist;
-  openArtist=function openArtistWithNeighbors(name) {
+  openArtist=function openArtistWithSwipe(name) {
     const from=activeScreen,origin=previousScreen;
     if (from==='lineup') {
       const days=artistDays(name);
@@ -6867,9 +6863,34 @@ function installFestivalPublicationPanel() {
     update();
   };
   function go(step) {
-    const artists=FESTIVAL.days[day] || [],index=artists.indexOf(activeArtist),name=artists[index+step];
+    if (activeScreen!=='artist' || previousScreen!=='lineup') return;
+    const artists=FESTIVAL.days[day] || [],index=artists.indexOf(activeArtist);
+    const name=index>=0 ? artists[index+step] : null;
     if (name) openArtist(name);
   }
-  prev.addEventListener('click',()=>go(-1));
-  next.addEventListener('click',()=>go(1));
+  const interactive='button,a,input,select,textarea,[contenteditable="true"],iframe,.artist-player,.artist-premium-card';
+  screen.addEventListener('touchstart',event=>{
+    touch=null;
+    if (activeScreen!=='artist' || previousScreen!=='lineup' || event.touches.length!==1 || document.querySelector('dialog[open]')) return;
+    if (event.target.closest?.(interactive)) return;
+    const finger=event.touches[0];
+    // Avoid competing with the browser's edge-swipe navigation.
+    if (finger.clientX<24 || finger.clientX>window.innerWidth-24) return;
+    touch={id:finger.identifier,x:finger.clientX,y:finger.clientY,at:Date.now()};
+  },{passive:true});
+  screen.addEventListener('touchcancel',()=>{touch=null;},{passive:true});
+  screen.addEventListener('touchend',event=>{
+    const start=touch; touch=null;
+    if (!start || event.touches.length || document.querySelector('dialog[open]')) return;
+    const finger=[...event.changedTouches].find(item=>item.identifier===start.id);
+    if (!finger) return;
+    const dx=finger.clientX-start.x,dy=finger.clientY-start.y;
+    if (Date.now()-start.at>1000 || Math.abs(dx)<70 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+    go(dx<0 ? 1 : -1);
+  },{passive:true});
+  screen.addEventListener('keydown',event=>{
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest?.(interactive)) return;
+    if (event.key==='ArrowLeft') {event.preventDefault();go(-1);}
+    if (event.key==='ArrowRight') {event.preventDefault();go(1);}
+  });
 })();

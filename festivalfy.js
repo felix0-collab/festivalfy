@@ -3386,7 +3386,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
   let miniUi = null;
   let webPlayerRecoveryPromise = null;
   let webPlayerGeneration = 0;
-  const ARTIST_TRACK_CACHE_KEY='festivalfy_artist_track_uris_v2';
+  const ARTIST_TRACK_CACHE_KEY='festivalfy_artist_track_uris_v3';
 
   function loadArtistTrackUriCache() {
     try {
@@ -3421,6 +3421,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
   const artistTrackUriCache = loadArtistTrackUriCache();
   let artistQueueLockGeneration=0;
+  let artistRadioPreparingGeneration=-1;
   let artistQueueLockPromise=null;
   let artistQueueLockedProfileId='';
   let artistQueueRetryAt=0;
@@ -4305,7 +4306,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
   async function lockArtistQueueFromState(state) {
     const profileId=currentPlaybackProfileId;
-    if (!profileId || profileId === FESTIVAL_RADIO_SOURCE_ID || !state) return;
+    if (!profileId || profileId === FESTIVAL_RADIO_SOURCE_ID || !state || artistRadioPreparingGeneration===artistQueueLockGeneration) return;
 
     const track=state.track_window?.current_track;
     if (!track?.uri) return;
@@ -4356,30 +4357,14 @@ resolveAct = async function resolveActSafely(name, force = false) {
     }
 
     const cached=artistTrackUriCache.get(profileId) || [];
-    if (artistQueueLockedProfileId === profileId && cached.length >= MIN_STRICT_ARTIST_URIS) return;
+    if (artistQueueLockedProfileId === profileId && cached.length) return;
     if (artistQueueLockPromise || Date.now() < artistQueueRetryAt) return;
 
     artistQueueLockPromise=(async () => {
       const currentUri=track.uri;
-      let exact=[
-        ...exactUrisFromPlaybackState(state,profileId),
-        ...cached
-      ];
+      const fresh=await shuffledArtistTracks({id:profileId,name:activePremiumUi?.profileName || currentPlaybackArtistName},cached);
+      let exact=fresh.length ? fresh : exactUrisFromPlaybackState(state,profileId);
       exact=[...new Set(exact)];
-
-      if (track.album?.uri && exact.length < 6) {
-        exact=[...new Set([
-          ...exact,
-          ...(await exactUrisFromAlbum(profileId,track.album.uri))
-        ])];
-      }
-
-      if (exact.length < 6) {
-        exact=[...new Set([
-          ...exact,
-          ...(await exactUrisFromArtistCatalog(profileId,new Set(exact),12))
-        ])];
-      }
 
       if (
         generation !== artistQueueLockGeneration
@@ -4387,7 +4372,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       ) return;
 
       if (!exact.includes(currentUri)) exact.unshift(currentUri);
-      exact=rotateArtistUris(shufflePlayerValues(exact),currentUri).slice(0,20);
+      exact=rotateArtistUris(exact,currentUri).slice(0,20);
       cacheExactArtistUris(profileId,exact);
 
       if (exact.length < MIN_STRICT_ARTIST_URIS) {
@@ -4492,31 +4477,88 @@ resolveAct = async function resolveActSafely(name, force = false) {
     return uris;
   }
 
-  async function shuffledArtistTracks(profile, cached) {
-    // Search results carry album information, so interleave releases before
-    // adding any songs already known for this exact Spotify artist.
-    try {
-      const name=String(profile.name || '').replace(/["\\]/g,' ').trim();
-      if (!name) return shufflePlayerValues(cached);
-      const result=await userPlaybackRequest(`/search?type=track&limit=10&q=${encodeURIComponent(`artist:"${name}"`)}`);
-      const groups=new Map();
-      for (const track of result?.tracks?.items || []) {
-        if (!trackBelongsToProfile(track,profile.id) || track.is_local || track.is_playable===false) continue;
-        const key=track.album?.id || track.album?.uri || 'unknown';
-        if (!groups.has(key)) groups.set(key,[]);
-        groups.get(key).push(track.uri);
+  async function buildArtistRadioMix(profile,request,shuffle) {
+    const groups=new Map();
+    const valid=track=>track?.uri && !track.is_local && track.is_playable!==false &&
+      (track.artists || []).some(artist=>artist?.id===profile.id || artist?.uri===`spotify:artist:${profile.id}`);
+    const releaseKey=album=>String(album?.name || album?.id || album?.uri || 'unknown').toLowerCase().trim();
+    const add=(track,album)=>{
+      if (!valid(track)) return;
+      const key=releaseKey(album || track.album);
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(track);
+    };
+    let limited=false;
+    async function get(path) {
+      if (limited) return null;
+      try { return await request(path); }
+      catch (error) {
+        if (error?.status===429) limited=true;
+        return null;
       }
-      const releases=shufflePlayerValues([...groups.values()].map(shufflePlayerValues));
-      const mix=[];
-      while (releases.some(group=>group.length)) {
-        for (const group of releases) if (group.length) mix.push(group.shift());
-      }
-      const known=shufflePlayerValues(cached);
-      return [...new Set([...mix,...known])].slice(0,20);
-    } catch (error) {
-      console.warn('Festivalfy no pudo preparar canciones aleatorias del artista.',profile.id,error);
-      return shufflePlayerValues(cached);
     }
+    const name=String(profile.name || '').replace(/["\\]/g,' ').trim();
+    const searchPath=`/search?type=track&limit=10&q=${encodeURIComponent(`artist:"${name}"`)}`;
+    if (name) {
+      const first=await get(searchPath);
+      for (const track of first?.tracks?.items || []) add(track);
+    }
+    const albumPath=`/artists/${encodeURIComponent(profile.id)}/albums?include_groups=album,single&limit=10`;
+    const firstPage=await get(albumPath);
+    let releases=[...(firstPage?.items || [])];
+    const pages=Math.ceil((Number(firstPage?.total) || 0)/10);
+    if (pages>1 && !limited) {
+      const offsets=Array.from({length:Math.min(pages-1,99)},(_,i)=>(i+1)*10);
+      const offset=shuffle(offsets)[0];
+      const page=await get(`${albumPath}&offset=${offset}`);
+      releases.push(...(page?.items || []));
+    }
+    const unique=new Map();
+    for (const album of shuffle(releases)) {
+      if (album?.id && !unique.has(releaseKey(album))) unique.set(releaseKey(album),album);
+    }
+    const all=[...unique.values()];
+    const albums=all.filter(album=>album.album_type==='album');
+    const singles=all.filter(album=>album.album_type!=='album');
+    const selected=[...albums.slice(0,3),...singles.slice(0,2)];
+    for (const album of all) if (selected.length<5 && !selected.includes(album)) selected.push(album);
+    for (const album of shuffle(selected)) {
+      if (limited) break;
+      const page=await get(`/albums/${encodeURIComponent(album.id)}/tracks?limit=50`);
+      for (const track of page?.items || []) add(track,album);
+    }
+    if (name && groups.size<2 && !limited) {
+      const second=await get(`${searchPath}&offset=10`);
+      for (const track of second?.tracks?.items || []) add(track);
+    }
+    const pools=shuffle([...groups.entries()].map(([key,tracks])=>({key,tracks:shuffle(tracks)})));
+    const seenUris=new Set(),seenNames=new Set(),mix=[];
+    let previous='';
+    while (mix.length<20 && pools.some(pool=>pool.tracks.length)) {
+      const available=pools.filter(pool=>pool.tracks.length);
+      const candidates=available.filter(pool=>pool.key!==previous);
+      // Give each release a turn before cycling back to a release already used.
+      const pool=(candidates.length?candidates:available).sort((a,b)=>(a.used || 0)-(b.used || 0))[0];
+      const track=pool.tracks.shift();
+      const title=String(track.name || '').toLowerCase().trim();
+      if (seenUris.has(track.uri) || (title && seenNames.has(title))) continue;
+      seenUris.add(track.uri);
+      if (title) seenNames.add(title);
+      mix.push(track.uri);
+      previous=pool.key;
+      pool.used=(pool.used || 0)+1;
+    }
+    return mix;
+  }
+
+  async function shuffledArtistTracks(profile, cached) {
+    const mix=await buildArtistRadioMix(profile,userPlaybackRequest,shufflePlayerValues);
+    if (mix.length) {
+      artistTrackUriCache.set(profile.id,mix);
+      persistArtistTrackUriCache();
+      return mix;
+    }
+    return shufflePlayerValues(cached || []);
   }
 
   async function startArtistPlayback(profile, ui) {
@@ -4540,9 +4582,12 @@ resolveAct = async function resolveActSafely(name, force = false) {
     const prior=(artistTrackUriCache.get(profile.id) || []).slice(0,20);
     ui.status.textContent='Preparando canciones aleatorias del artista…';
     const generation=artistQueueLockGeneration;
-    const cached=await shuffledArtistTracks(profile,prior);
+    artistRadioPreparingGeneration=generation;
+    const cached=await shuffledArtistTracks(profile,prior).finally(()=>{
+      if (artistRadioPreparingGeneration===generation) artistRadioPreparingGeneration=-1;
+    });
     if (generation !== artistQueueLockGeneration || currentPlaybackProfileId !== profile.id) { ui.main.disabled=false; return; }
-    const hasStrictCache=cached.length >= MIN_STRICT_ARTIST_URIS;
+    const hasStrictCache=cached.length > 0;
     const contextUri=`spotify:artist:${profile.id}`;
 
     ui.status.textContent=hasStrictCache
@@ -4596,11 +4641,13 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
       if (hasStrictCache) {
         artistQueueLockedProfileId=profile.id;
+        artistTrackUriCache.set(profile.id,cached);
+        persistArtistTrackUriCache();
         ui.status.textContent=`Spotify Premium · ${cached.length} canciones de este artista`;
         window.setTimeout(() => {
-          if (!webDeviceId || currentPlaybackProfileId !== profile.id) return;
+          if (!webDeviceId || generation !== artistQueueLockGeneration || currentPlaybackProfileId !== profile.id) return;
           userPlaybackRequest(
-            `/me/player/repeat?state=context&device_id=${encodeURIComponent(webDeviceId)}`,
+            `/me/player/repeat?state=${cached.length >= MIN_STRICT_ARTIST_URIS ? 'context' : 'off'}&device_id=${encodeURIComponent(webDeviceId)}`,
             {method:'PUT'}
           ).catch(() => {});
         },180);
@@ -4712,8 +4759,6 @@ resolveAct = async function resolveActSafely(name, force = false) {
 
         if (!ui.started) {
           await startArtistPlayback(profile,ui);
-          ui.started=true;
-          ui.status.textContent='Spotify Premium · reproducción completa';
           return;
         }
 

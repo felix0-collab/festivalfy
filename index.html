@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09080d">
   <meta name="description" content="Descubre los artistas de tus festivales y escúchalos en Spotify.">
-  <meta name="festivalfy-build" content="20261203-admin-settings">
+  <meta name="festivalfy-build" content="20261203-artist-experience">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Festivalfy</title>
   <link rel="preconnect" href="https://i.scdn.co">
-  <script src="./app-settings.js?v=20261203-admin-settings"></script>
+  <script src="./app-settings.js?v=20261203-artist-experience"></script>
   <style>html.festivalfy-public[data-lineup-enabled="false"] .saved-poster-cta,html.festivalfy-public[data-lineup-enabled="false"] #profileCreatePoster {display:none !important}</style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=20261203-admin-settings">
-  <link rel="stylesheet" href="./mejoras.css?v=20261203-admin-settings">
-  <link rel="stylesheet" href="./profile-personal.css?v=20261203-admin-settings">
-  <link rel="stylesheet" href="./themes.css?v=20261203-admin-settings">
+  <link rel="stylesheet" href="./styles.css?v=20261203-artist-experience">
+  <link rel="stylesheet" href="./mejoras.css?v=20261203-artist-experience">
+  <link rel="stylesheet" href="./profile-personal.css?v=20261203-artist-experience">
+  <link rel="stylesheet" href="./themes.css?v=20261203-artist-experience">
 </head>
 <body>
   <main class="app-shell" id="app">
@@ -87,7 +87,7 @@
         </div>
 
         <div class="tabs" role="tablist" aria-label="Contenido del festival">
-          <button class="tab" type="button" data-tab="all">Cartel</button>
+          <button class="tab" type="button" data-tab="all">Artistas</button>
           <button class="tab active" type="button" data-tab="days">Por días</button>
           <button class="tab" type="button" data-tab="info">Info</button>
         </div>
@@ -110,7 +110,7 @@
       <div class="page-content lineup-content">
         <label class="search-box" for="artistSearch">
           <span>⌕</span>
-          <input id="artistSearch" type="search" placeholder="Buscar artista en este día" autocomplete="off">
+          <input id="artistSearch" type="search" placeholder="Buscar artista en todo el festival" autocomplete="off">
         </label>
         <div class="list-heading">
           <h2 id="artistCount"></h2>
@@ -206,7 +206,7 @@
           <div class="profile-admin-other">
             <h3>Artistas y festivales</h3>
             <p class="profile-summary">Para revisar o editar un artista, abre su ficha en el cartel. Para administrar otro festival, selecciónalo en Inicio.</p>
-            <div class="profile-actions"><button id="profileAdminArtists" type="button">Ver cartel</button><button id="profileAdminFestivals" type="button">Cambiar festival</button></div>
+            <div class="profile-actions"><button id="profileAdminArtists" type="button">Explorar artistas</button><button id="profileAdminFestivals" type="button">Cambiar festival</button></div>
           </div>
         </section>
       </div>
@@ -241,12 +241,12 @@
   <script src="./published-spotify-data-3.js?v=20261104-1000" defer></script>
   <script src="./published-spotify-data-4.js?v=20261104-1000" defer></script>
   <script src="./artist-metadata-static.js?v=20261104-1000" defer></script>
-  <script src="./pending-festival-metadata.js?v=20261203-admin-settings" defer></script>
-  <script src="./festival-catalog.js?v=20261203-admin-settings" defer></script>
-  <script src="./lineup-poster.js?v=20261203-admin-settings" defer></script>
-  <script src="./festival-start.js?v=20261203-admin-settings" defer></script>
-  <script src="./design-picker.js?v=20261203-admin-settings" defer></script>
-  <script src="./mejoras.js?v=20261203-admin-settings" defer></script>
+  <script src="./pending-festival-metadata.js?v=20261203-artist-experience" defer></script>
+  <script src="./festival-catalog.js?v=20261203-artist-experience" defer></script>
+  <script src="./lineup-poster.js?v=20261203-artist-experience" defer></script>
+  <script src="./festival-start.js?v=20261203-artist-experience" defer></script>
+  <script src="./design-picker.js?v=20261203-artist-experience" defer></script>
+  <script src="./mejoras.js?v=20261203-artist-experience" defer></script>
 </body>
 </html>
 

@@ -148,7 +148,7 @@ function renderFestivalTab() {
       </button>`).join('')}</div>`;
     $all('.day-card').forEach(button => button.addEventListener('click', () => openLineup(button.dataset.day)));
   } else if (currentTab === 'all') {
-    content.innerHTML = `<div class="info-card"><strong>${allArtists().length} actuaciones anunciadas</strong><p>Explora el cartel completo y usa el buscador para localizar cualquier artista.</p><button class="festival-primary" id="openAllArtists" type="button">Ver todo el cartel</button></div>`;
+    content.innerHTML = `<div class="info-card"><strong>${allArtists().length} actuaciones anunciadas</strong><p>Explora el cartel completo y usa el buscador para localizar cualquier artista.</p><button class="festival-primary" id="openAllArtists" type="button">Explorar artistas</button></div>`;
     $('#openAllArtists').addEventListener('click', () => openLineup('Todos'));
   } else {
     content.innerHTML = `<div class="info-card"><strong>Información oficial</strong><p>${escapeHtml(FESTIVAL.name)} · ${escapeHtml(FESTIVAL.dates)}</p><p>${FESTIVAL.daysAnnounced ? 'La distribución por días procede del anuncio oficial del festival.' : 'Primer avance del cartel. Reparto por días pendiente de anuncio.'} Los horarios y escenarios se mostrarán cuando el festival los confirme.</p><p><a href="${escapeHtml(FESTIVAL.sourceUrl)}" target="_blank" rel="noopener">Consultar la fuente oficial ↗</a></p></div>`;
@@ -180,8 +180,8 @@ function renderDaySelector() {
 }
 
 function getVisibleArtists() {
-  const list = activeDay === 'Todos' ? allArtists() : FESTIVAL.days[activeDay];
   const query = $('#artistSearch').value.trim().toLocaleLowerCase('es');
+  const list = query || activeDay === 'Todos' ? allArtists() : (FESTIVAL.days[activeDay] || []);
   return query ? list.filter(name => name.toLocaleLowerCase('es').includes(query)) : list;
 }
 
@@ -208,7 +208,7 @@ function countryTag(name) {
 
 function renderArtists() {
   const artists = getVisibleArtists();
-  $('#lineupHeading').textContent = DAY_LABELS[activeDay];
+  $('#lineupHeading').textContent = $('#artistSearch').value.trim() ? 'Resultados de búsqueda' : DAY_LABELS[activeDay];
   $('#artistCount').textContent = `${artists.length} ${artists.length === 1 ? 'artista' : 'artistas'}`;
   $('#syncCurrentDay').classList.toggle('hidden', !isSpotifyConnected());
 
@@ -224,6 +224,7 @@ function renderArtists() {
         <span class="artist-avatar">${image}</span>
         <span class="artist-copy">
           <strong>${escapeHtml(name)}${countryTag(name)}</strong>
+          ${($('#artistSearch').value.trim() || activeDay === 'Todos') ? `<small class="artist-result-day">${escapeHtml(artistDays(name).map(day => DAY_LABELS[day] || day).join(' · '))}</small>` : ''}
           ${profileSubline(name, profile)}
           ${label.type === 'pending' ? `<span class="match-badge pending">${escapeHtml(label.text)}</span>` : ''}
         </span>
@@ -2541,7 +2542,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
           <span class="day-card-copy">
             <span class="day-card-kicker">${day === 'Por anunciar' ? 'Primeros nombres' : `Jornada ${meta.sequence}`}</span>
             <strong>${countLabel}</strong>
-            <small>${day === 'Por anunciar' ? 'Reparto por días pendiente' : 'Ver cartel del día'}</small>
+            <small>${day === 'Por anunciar' ? 'Reparto por días pendiente' : 'Explorar artistas'}</small>
           </span>
           <span class="day-card-arrow-v2" aria-hidden="true">↗</span>
         </button>`;
@@ -5460,7 +5461,13 @@ resolveAct = async function resolveActSafely(name, force = false) {
     .filter-toggle.has-filters{border-color:#d7a0f4;color:#f2e4fb}
     .filter-toggle-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d7a0f4;color:#1a1320;font-size:11px;font-weight:900}
     .filter-clear{border:0;background:none;color:#8f8594;font-size:13px;font-weight:800;cursor:pointer;padding:9px 2px;min-height:40px}
-    .filter-panel{margin:12px 0 0;padding:14px;border:1px solid #2e2635;border-radius:16px;background:#151119}
+    .filter-panel{position:fixed;inset:auto 0 0;width:min(100%,560px);max-width:100%;max-height:min(80dvh,720px);margin:0 auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-y:auto;border:1px solid var(--t-line2,#3a3041);border-radius:20px 20px 0 0;background:var(--t-surf,#151119);color:var(--t-ink,#fff);box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+    .filter-panel::backdrop{background:rgba(0,0,0,.7)}
+    .filter-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+    .filter-sheet-head h2{margin:0;font-size:21px}
+    .filter-sheet-close{border:1px solid var(--t-line2,#4a3d51);background:transparent;color:inherit;padding:9px 14px;cursor:pointer}
+    .filter-sheet-done{width:100%;margin-top:20px;min-height:46px;border:0;background:var(--t-acc,#d7a0f4);color:var(--t-on,#1b1320);font-weight:900;cursor:pointer}
+    .artist-result-day{display:block;color:var(--t-muted,#aaa0b2);font-size:11px;line-height:1.35;margin-top:3px}
     .filter-panel[hidden]{display:none}.filter-group+.filter-group{margin-top:16px}
     .filter-group-title{display:block;margin:0 0 9px;color:#8f8594;font-size:12px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
     .filter-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -5483,14 +5490,22 @@ resolveAct = async function resolveActSafely(name, force = false) {
   clear.hidden = true;
   bar.append(toggle, clear);
 
-  const panel = document.createElement('div');
+  const panel = document.createElement('dialog');
   panel.className = 'filter-panel';
-  panel.hidden = true;
+  panel.setAttribute('aria-labelledby','filterSheetTitle');
+  panel.innerHTML='<div class="filter-sheet-head"><h2 id="filterSheetTitle">Filtros</h2><button class="filter-sheet-close" type="button" aria-label="Cerrar filtros">Cerrar</button></div><div class="filter-sheet-content"></div><button class="filter-sheet-done" type="button">Ver resultados</button>';
+  const panelContent=panel.querySelector('.filter-sheet-content');
+  panel.querySelector('.filter-sheet-close').addEventListener('click',()=>panel.close());
+  panel.querySelector('.filter-sheet-done').addEventListener('click',()=>panel.close());
+  panel.addEventListener('click',event=>{if(event.target===panel)panel.close();});
+  panel.addEventListener('close',()=>{open=false;renderBar();toggle.focus();});
   searchBox.after(bar);
-  bar.after(panel);
+  document.body.appendChild(panel);
 
   function dayArtists() {
-    return activeDay === 'Todos' ? allArtists() : (FESTIVAL.days[activeDay] || []);
+    const query=$('#artistSearch').value.trim().toLocaleLowerCase('es');
+    const artists=query || activeDay === 'Todos' ? allArtists() : (FESTIVAL.days[activeDay] || []);
+    return query ? artists.filter(name=>name.toLocaleLowerCase('es').includes(query)) : artists;
   }
 
   function group(title, options, selected, onToggle) {
@@ -5529,7 +5544,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
       count
     }));
 
-    panel.replaceChildren(
+    panelContent.replaceChildren(
       group('Género', genres, selectedGenres, value => {
         selectedGenres.has(value) ? selectedGenres.delete(value) : selectedGenres.add(value);
         renderArtists();
@@ -5547,11 +5562,10 @@ resolveAct = async function resolveActSafely(name, force = false) {
     toggle.classList.toggle('has-filters', active > 0);
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     clear.hidden = active === 0;
-    panel.hidden = !open;
     if (open) renderPanel();
   }
 
-  toggle.addEventListener('click', () => { open = !open; renderBar(); });
+  toggle.addEventListener('click', () => { if (!panel.open) { open=true; renderBar(); panel.showModal(); } });
   clear.addEventListener('click', () => {
     selectedGenres.clear();
     selectedCountries.clear();
@@ -5569,7 +5583,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     renderBar();
     const empty = $('#artistList .empty-state');
     if (empty && (selectedGenres.size || selectedCountries.size)) {
-      empty.textContent = 'Ningún artista de este día coincide con los filtros.';
+      empty.textContent = 'Ningún artista coincide con la búsqueda y los filtros.';
     }
   };
 
@@ -5578,6 +5592,7 @@ resolveAct = async function resolveActSafely(name, force = false) {
     if (name !== 'lineup' && name !== 'artist') {
       selectedGenres.clear();
       selectedCountries.clear();
+      if (panel.open) panel.close();
       open = false;
     }
     return screenBase(name);
@@ -6815,4 +6830,46 @@ function installFestivalPublicationPanel() {
   if (publication) document.getElementById('profileAdminPublication').appendChild(publication);
   document.getElementById('profileAdminArtists').addEventListener('click',openFestival);
   document.getElementById('profileAdminFestivals').addEventListener('click',()=>showScreen('home'));
+})();
+
+
+/* Navegación entre artistas de una misma jornada. */
+(() => {
+  const content=document.querySelector('#artistScreen .artist-detail-content');
+  if (!content) return;
+  const nav=document.createElement('nav');
+  nav.className='artist-neighbors';
+  nav.setAttribute('aria-label','Navegar por los artistas del día');
+  nav.innerHTML='<button type="button" class="artist-neighbor-prev">← Anterior</button><span class="artist-neighbor-day"></span><button type="button" class="artist-neighbor-next">Siguiente →</button>';
+  content.appendChild(nav);
+  const prev=nav.querySelector('.artist-neighbor-prev'),next=nav.querySelector('.artist-neighbor-next'),dayText=nav.querySelector('.artist-neighbor-day');
+  const style=document.createElement('style');
+  style.textContent=`.artist-neighbors{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 24px}.artist-neighbors[hidden]{display:none}.artist-neighbors button{min-height:44px;border:1px solid var(--t-line2,#493b50);background:var(--t-surf2,#1b171f);color:var(--t-ink,#fff);padding:10px 12px;font-weight:800;cursor:pointer}.artist-neighbors button:disabled{opacity:.35;cursor:default}.artist-neighbor-day{font-size:11px;color:var(--t-muted,#aaa0b2);text-align:center}`;
+  document.head.appendChild(style);
+  let day=null;
+  function update() {
+    const artists=FESTIVAL.days[day] || [];
+    const index=artists.indexOf(activeArtist);
+    nav.hidden=previousScreen!=='lineup' || index<0 || artists.length<2;
+    if (nav.hidden) return;
+    prev.disabled=index===0;next.disabled=index===artists.length-1;
+    dayText.textContent=DAY_LABELS[day] || day;
+  }
+  const base=openArtist;
+  openArtist=function openArtistWithNeighbors(name) {
+    const from=activeScreen,origin=previousScreen;
+    if (from==='lineup') {
+      const days=artistDays(name);
+      day=days.includes(activeDay)?activeDay:(days[0] || null);
+    }
+    base(name);
+    if (from==='artist') previousScreen=origin;
+    update();
+  };
+  function go(step) {
+    const artists=FESTIVAL.days[day] || [],index=artists.indexOf(activeArtist),name=artists[index+step];
+    if (name) openArtist(name);
+  }
+  prev.addEventListener('click',()=>go(-1));
+  next.addEventListener('click',()=>go(1));
 })();

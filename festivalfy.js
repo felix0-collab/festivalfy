@@ -6760,11 +6760,30 @@ function installFestivalPublicationPanel() {
   const section=document.getElementById('profileAdminSection');
   if (!section || !window.FestivalfyAccess?.isAdmin) return;
   section.hidden=false;
+  const option=document.getElementById('profileLineupEnabled');
+  option.checked=window.FestivalfyAppearance.read().lineupEnabled;
+  option.addEventListener('change',()=>{
+    if (!window.FestivalfyAppearance.update({lineupEnabled:option.checked})) {
+      option.checked=window.FestivalfyAppearance.read().lineupEnabled;
+      toast('No se pudo guardar el ajuste en este dispositivo');
+    }
+  });
+  window.addEventListener('festivalfy:appearance-changed',event=>{option.checked=event.detail.lineupEnabled;});
+  document.getElementById('profileSettingsRequest').addEventListener('click',()=>{
+    const request={type:'festivalfy-settings-request',version:1,settings:window.FestivalfyAppearance.read()};
+    const blob=new Blob([JSON.stringify(request,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='festivalfy-ajustes.json';document.body.appendChild(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Solicitud preparada para publicar');
+  });
   document.getElementById('profileAdminFestival').textContent=`Festival seleccionado: ${FESTIVAL.name}`;
   const style=document.createElement('style');
   style.textContent=`
     .profile-admin-section[hidden] { display:none !important; }
-    .profile-admin-section h3 { margin:18px 0 8px; font-size:15px; }
+    .profile-admin-section h3, .profile-admin-appearance h2 { margin:18px 0 8px; font-size:15px; }
+    .profile-admin-toggle { display:flex; align-items:flex-start; gap:9px; font-size:13px; line-height:1.45; cursor:pointer; }
+    .profile-admin-toggle input { flex:0 0 auto; margin:3px 0 0; width:18px; height:18px; accent-color:var(--t-acc, #bd55ff); }
     .profile-admin-section #spotifyPanel { margin:14px 0; }
     .profile-admin-section .festival-radio-admin { margin:0; padding:0; border:0; }
     .profile-admin-section .festival-radio-admin button { width:100%; }

@@ -3,7 +3,7 @@
 (async () => {
   const storageKey='festivalfy_admin_access_v1';
   const digest='21c0a8eab35a2611d93743dd24cfe5a793aff11c8563175da098b7db5df1cb2a';
-  const scriptUrl=new URL('./festivalfy.js?v=20261203-artist-radio',document.currentScript.src);
+  const scriptUrl=new URL('./festivalfy.js?v=20261203-admin-settings',document.currentScript.src);
   const url=new URL(window.location.href);
   const token=url.searchParams.get('admin');
   let isAdmin=false;

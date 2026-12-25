@@ -18,6 +18,15 @@
   <link rel="stylesheet" href="./mejoras.css?v=20261203-artist-arrows">
   <link rel="stylesheet" href="./profile-personal.css?v=20261203-artist-arrows">
   <link rel="stylesheet" href="./themes.css?v=20261203-artist-arrows">
+  <style>
+    /* Compact festival header while leaving room for the navigation controls. */
+    #festivalScreen .festival-hero { height: auto; min-height: calc(250px + env(safe-area-inset-top)); display: flex; align-items: flex-end; }
+    #festivalScreen .hero-copy { position: relative; left: auto; right: auto; bottom: auto; width: 100%; padding: calc(88px + env(safe-area-inset-top)) 20px 16px; }
+    #festivalScreen .hero-copy .festival-facts { margin: 10px 0 0; font-size: 14px; line-height: 1.45 !important; }
+    #festivalScreen .festival-intro { padding-top: 0; }
+    #festivalScreen .festival-intro .tabs { margin-top: 0; }
+    #festivalScreen .tab { min-height: 48px; }
+  </style>
 </head>
 <body>
   <main class="app-shell" id="app">
@@ -58,12 +67,12 @@
         <div class="hero-copy">
           <span class="eyebrow">BARCELONA · 2027</span>
           <h1>Primavera<br>Sound</h1>
+          <p class="festival-facts">⌖ Barcelona<br>▣ 2–6 junio 2027</p>
         </div>
       </div>
 
       <div class="festival-intro">
-        <p class="festival-facts">⌖ Barcelona<br>▣ 2–6 junio 2027</p>
-        <p>Descubre el cartel por jornadas. Los horarios y escenarios se añadirán únicamente cuando el festival los publique.</p>
+        <p hidden></p>
 
         <div class="spotify-panel" id="spotifyPanel">
           <div class="spotify-panel-head">
